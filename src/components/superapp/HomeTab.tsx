@@ -267,8 +267,8 @@ export const HomeTab: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-bold text-amber-800 dark:text-[#00E5FF] tracking-wide">
                   {lang === 'id'
-                    ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
-                    : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
+                    ? 'Kami KSATRIA - Pembangun Peradaban Baru.'
+                    : 'We Are KSATRIA - Builders of a New Civilization.'}
                 </p>
                 {isFounder && (
                   <span className="founder-gold-pulse inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950">

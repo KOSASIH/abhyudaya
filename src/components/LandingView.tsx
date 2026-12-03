@@ -143,8 +143,8 @@ export const LandingView: React.FC = () => {
 
           <p className="text-base sm:text-xl font-bold text-white max-w-3xl mx-auto tracking-wide">
             {lang === 'id'
-              ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
-              : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
+              ? 'Kami KSATRIA - Pembangun Peradaban Baru.'
+              : 'We Are KSATRIA - Builders of a New Civilization.'}
           </p>
 
           <p className="text-sm sm:text-base font-medium text-[#7DD3FC] max-w-2xl mx-auto">

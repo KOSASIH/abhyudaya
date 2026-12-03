@@ -59,8 +59,8 @@ export const LeaderboardView: React.FC = () => {
             </h1>
             <p className="text-sm text-slate-600 dark:text-[#94A3B8] mt-1">
               {lang === 'id'
-                ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
-                : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
+                ? 'Kami KSATRIA - Pembangun Peradaban Baru.'
+                : 'We Are KSATRIA - Builders of a New Civilization.'}
             </p>
           </div>
           <button
