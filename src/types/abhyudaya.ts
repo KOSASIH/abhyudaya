@@ -111,6 +111,7 @@ export interface MarketProduct {
   unitEn: string;
   middlemanSavedPct: number;
   image?: string;
+  sellerDsId?: string;
   descriptionId: string;
   descriptionEn: string;
 }
@@ -162,6 +163,7 @@ export interface GovernanceProposal {
 
 export interface HealthDiagnosisResult {
   id: string;
+  accountDsId?: string;
   timestamp: string;
   symptomInput: string;
   diagnosisId: string;

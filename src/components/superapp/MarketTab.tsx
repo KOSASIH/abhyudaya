@@ -7,12 +7,16 @@ import {
   Minus,
   PackageCheck,
   Plus,
+  PlusCircle,
   QrCode,
+  Search,
   ShoppingBag,
   ShoppingCart,
   Sparkles,
   Sprout,
+  Store,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
@@ -63,14 +67,39 @@ async function compressImageToJpegBase64(file: File): Promise<{
 }
 
 export const MarketTab: React.FC = () => {
-  const { lang, profile, marketProducts, buyMarketProduct, checkoutMarketCart, balanceAbh } =
-    useAbhyudaya();
+  const {
+    lang,
+    profile,
+    marketProducts,
+    buyMarketProduct,
+    checkoutMarketCart,
+    publishFarmerProduct,
+    balanceAbh,
+  } = useAbhyudaya();
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('scan');
   const [pendingProduct, setPendingProduct] = useState<MarketProduct | null>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [pendingCartCheckout, setPendingCartCheckout] = useState(false);
+
+  // Market Search & Category Filter
+  const [categoryFilter, setCategoryFilter] = useState<'all' | MarketProduct['category']>('all');
+  const [marketSearch, setMarketSearch] = useState('');
+
+  // Farmer Self-Listing Form ("Jual Hasil Panen 0% Tengkulak")
+  const [showSellForm, setShowSellForm] = useState(false);
+  const [sellTitle, setSellTitle] = useState('');
+  const [sellCategory, setSellCategory] = useState<MarketProduct['category']>('food');
+  const [sellPrice, setSellPrice] = useState('2');
+  const [sellStock, setSellStock] = useState('15');
+  const [sellUnit, setSellUnit] = useState('1 Kg Kemasan Segar');
+  const [sellRegion, setSellRegion] = useState(
+    [profile.village, profile.regency].filter(Boolean).join(', ') || 'Luragung, Kuningan'
+  );
+  const [sellDesc, setSellDesc] = useState('');
+  const [sellImagePreview, setSellImagePreview] = useState<string>('');
+  const [sellImgError, setSellImgError] = useState<string | null>(null);
 
   // Smart Farmer & Agronomy AI Advisor State
   const [advisorQuery, setAdvisorQuery] = useState('');
@@ -176,6 +205,62 @@ export const MarketTab: React.FC = () => {
     }
   };
 
+  const handleSelectSellPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSellImgError(null);
+    try {
+      const compressed = await compressImageToJpegBase64(file);
+      setSellImagePreview(compressed.previewUrl);
+    } catch (err) {
+      setSellImgError(err instanceof Error ? err.message : 'Gagal memproses foto produk.');
+    }
+  };
+
+  const handlePublishHarvest = (e: React.FormEvent) => {
+    e.preventDefault();
+    const created = publishFarmerProduct({
+      title: sellTitle,
+      category: sellCategory,
+      priceAbh: Number(sellPrice),
+      stock: Number(sellStock),
+      unitLabel: sellUnit,
+      originRegion: sellRegion,
+      description: sellDesc,
+      image: sellImagePreview || undefined,
+    });
+    if (created) {
+      setSellTitle('');
+      setSellPrice('2');
+      setSellStock('15');
+      setSellUnit('1 Kg Kemasan Segar');
+      setSellDesc('');
+      setSellImagePreview('');
+      setShowSellForm(false);
+    }
+  };
+
+  const handlePrefillFromVision = () => {
+    if (!visionResult) return;
+    setSellTitle(visionResult.subject);
+    setSellDesc(`${visionResult.qualityGrade} — ${visionResult.healthFindings}`);
+    if (cropPreview) setSellImagePreview(cropPreview);
+    setShowSellForm(true);
+    window.scrollTo({ top: 120, behavior: 'smooth' });
+  };
+
+  const filteredProducts = marketProducts.filter((item) => {
+    const matchesCat = categoryFilter === 'all' || item.category === categoryFilter;
+    const q = marketSearch.trim().toLowerCase();
+    const matchesQ =
+      !q ||
+      item.titleId.toLowerCase().includes(q) ||
+      item.titleEn.toLowerCase().includes(q) ||
+      item.sellerName.toLowerCase().includes(q) ||
+      item.originRegion.toLowerCase().includes(q);
+    return matchesCat && matchesQ;
+  });
+
   return (
     <div className="space-y-6">
       {/* Header: Toko Petani + QR Buttons */}
@@ -194,7 +279,16 @@ export const MarketTab: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowSellForm((v) => !v)}
+            className="btn-cyan-holo inline-flex items-center gap-2 px-4 py-3 text-sm rounded-xl cursor-pointer min-h-[48px]"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>{lang === 'id' ? 'Jual Hasil Panen' : 'Sell Harvest'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -218,6 +312,225 @@ export const MarketTab: React.FC = () => {
             <Camera className="w-4 h-4" />
             <span>{lang === 'id' ? 'Scan QR Petani' : 'Scan Farmer QR'}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Farmer Self-Listing Form (V4.2: Petani Jual Langsung 0% Tengkulak) */}
+      {showSellForm && (
+        <form
+          onSubmit={handlePublishHarvest}
+          className="holo-card p-5 sm:p-6 space-y-4 border-2 border-amber-400 dark:border-[#FFD700]/70"
+        >
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 dark:bg-[#FFD700]/20 border border-amber-300 dark:border-[#FFD700]/50 flex items-center justify-center shrink-0">
+                <Store className="w-5 h-5 text-amber-800 dark:text-[#FFD700]" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-[#FFD700]">
+                  TOKO PETANI MANDIRI · 0% TENGKULAK
+                </p>
+                <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                  {lang === 'id' ? 'Pasang Hasil Panen & Produk KSATRIA' : 'List Your Harvest Direct to KSATRIA'}
+                </h3>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSellForm(false)}
+              aria-label="Tutup form jual panen"
+              className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Nama Komoditas / Produk' : 'Crop / Product Name'}
+              </label>
+              <input
+                type="text"
+                required
+                value={sellTitle}
+                onChange={(e) => setSellTitle(e.target.value)}
+                placeholder="Contoh: Beras Merah Organik Luragung"
+                className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Kategori' : 'Category'}
+              </label>
+              <select
+                value={sellCategory}
+                onChange={(e) => setSellCategory(e.target.value as MarketProduct['category'])}
+                className="holo-input w-full px-3 py-2.5 text-sm rounded-xl"
+              >
+                <option value="food">Pangan / Beras / Sayur</option>
+                <option value="herbal">Herbal / Madu / Kopi</option>
+                <option value="energy">Energi Surya</option>
+                <option value="craft">Kerajinan Desa</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Harga (ABH)' : 'Price (ABH)'}
+              </label>
+              <input
+                type="number"
+                min="0.5"
+                step="0.5"
+                required
+                value={sellPrice}
+                onChange={(e) => setSellPrice(e.target.value)}
+                className="holo-input w-full px-3.5 py-2.5 text-sm font-mono-tabular rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Stok Tersedia' : 'Available Stock'}
+              </label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={sellStock}
+                onChange={(e) => setSellStock(e.target.value)}
+                className="holo-input w-full px-3.5 py-2.5 text-sm font-mono-tabular rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Satuan / Berat' : 'Unit / Weight'}
+              </label>
+              <input
+                type="text"
+                value={sellUnit}
+                onChange={(e) => setSellUnit(e.target.value)}
+                placeholder="2 Kg Karung Organik"
+                className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Wilayah Asal Panen' : 'Harvest Origin'}
+              </label>
+              <input
+                type="text"
+                value={sellRegion}
+                onChange={(e) => setSellRegion(e.target.value)}
+                placeholder="Luragung, Kuningan"
+                className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center">
+            <div className="sm:col-span-8">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Deskripsi Kualitas Panen' : 'Quality Description'}
+              </label>
+              <input
+                type="text"
+                value={sellDesc}
+                onChange={(e) => setSellDesc(e.target.value)}
+                placeholder="Panen baru hari ini, organik bebas pestisida, langsung dari kebun."
+                className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
+              />
+            </div>
+
+            <div className="sm:col-span-4">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1">
+                {lang === 'id' ? 'Foto Panen (Opsional)' : 'Harvest Photo (Optional)'}
+              </label>
+              <label className="btn-cyan-holo w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 text-xs rounded-xl cursor-pointer min-h-[42px]">
+                <ImagePlus className="w-4 h-4" />
+                <span>{sellImagePreview ? 'Ganti Foto Panen ✓' : 'Unggah Foto Panen'}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleSelectSellPhoto}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+          </div>
+
+          {sellImgError && (
+            <p className="text-xs font-semibold text-red-700 dark:text-rose-300">{sellImgError}</p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p className="text-xs text-slate-600 dark:text-[#94A3B8]">
+              {lang === 'id'
+                ? '100% hasil penjualan langsung masuk ke saldo ABH Anda tanpa potongan tengkulak.'
+                : '100% of sales go straight to your ABH balance with zero middleman cuts.'}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowSellForm(false)}
+                className="btn-cyan-holo px-4 py-2.5 text-xs rounded-xl cursor-pointer"
+              >
+                {lang === 'id' ? 'Batal' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="btn-gold-holo px-5 py-2.5 text-xs sm:text-sm rounded-xl cursor-pointer"
+              >
+                {lang === 'id' ? 'Terbitkan ke Toko Petani →' : 'Publish to Farmers Market →'}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Search & Category Filters */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'all', labelId: 'Semua', labelEn: 'All' },
+              { id: 'food', labelId: 'Pangan', labelEn: 'Food' },
+              { id: 'herbal', labelId: 'Herbal & Kopi', labelEn: 'Herbal' },
+              { id: 'energy', labelId: 'Energi', labelEn: 'Energy' },
+              { id: 'craft', labelId: 'Kerajinan', labelEn: 'Craft' },
+            ] as const
+          ).map((tab) => {
+            const active = categoryFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setCategoryFilter(tab.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-amber-100 dark:bg-[#FFD700]/20 border-amber-500 dark:border-[#FFD700] text-amber-950 dark:text-[#FFD700]'
+                    : 'bg-white dark:bg-white/[0.04] border-slate-200 dark:border-white/15 text-slate-600 dark:text-slate-300 hover:border-sky-400'
+                }`}
+              >
+                {lang === 'id' ? tab.labelId : tab.labelEn}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={marketSearch}
+            onChange={(e) => setMarketSearch(e.target.value)}
+            placeholder={lang === 'id' ? 'Cari hasil panen / petani...' : 'Search crops / farmers...'}
+            className="holo-input w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-xl"
+          />
         </div>
       </div>
 
@@ -271,9 +584,26 @@ export const MarketTab: React.FC = () => {
         </section>
       )}
 
-      {/* 3 Toko Petani Products with Photos & Live Stock */}
+      {/* Toko Petani Products with Photos & Live Stock */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {marketProducts.map((item) => {
+        {filteredProducts.length === 0 ? (
+          <div className="md:col-span-3 holo-card p-8 text-center space-y-2">
+            <p className="font-display text-base font-bold text-slate-900 dark:text-white">
+              {lang === 'id' ? 'Belum ada produk di kategori ini.' : 'No products in this filter yet.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategoryFilter('all');
+                setMarketSearch('');
+              }}
+              className="btn-cyan-holo px-4 py-2 text-xs rounded-xl cursor-pointer"
+            >
+              {lang === 'id' ? 'Tampilkan Semua Panen' : 'Show All Harvests'}
+            </button>
+          </div>
+        ) : (
+          filteredProducts.map((item) => {
           const hasImg = item.image && !imgErrors[item.id];
           return (
             <article
@@ -382,7 +712,8 @@ export const MarketTab: React.FC = () => {
               </div>
             </article>
           );
-        })}
+        })
+        )}
       </div>
 
       {/* Row: Vision Crop Scanner + Smart Farmer AI Advisor */}
@@ -468,7 +799,7 @@ export const MarketTab: React.FC = () => {
           )}
 
           {visionResult && (
-            <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-400/40 rounded-xl p-4 space-y-2 text-xs sm:text-sm">
+            <div className="bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-400/40 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold text-emerald-950 dark:text-emerald-300">
                 <span>{visionResult.subject}</span>
                 <span className="px-2.5 py-0.5 rounded-lg bg-white dark:bg-[#050A12] border border-emerald-300 dark:border-emerald-400/45 text-emerald-800 dark:text-emerald-300 text-xs">
@@ -481,6 +812,18 @@ export const MarketTab: React.FC = () => {
               <p className="text-emerald-950 dark:text-emerald-300 leading-relaxed">
                 <strong>{lang === 'id' ? 'Rekomendasi:' : 'Action:'}</strong> {visionResult.recommendedAction}
               </p>
+              <button
+                type="button"
+                onClick={handlePrefillFromVision}
+                className="btn-cyan-holo w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs rounded-xl cursor-pointer mt-1"
+              >
+                <Store className="w-4 h-4" />
+                <span>
+                  {lang === 'id'
+                    ? 'Jual Panen Ini ke Toko Petani (Auto-Fill) →'
+                    : 'List This Harvest on Market (Auto-Fill) →'}
+                </span>
+              </button>
             </div>
           )}
         </section>

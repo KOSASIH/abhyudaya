@@ -146,6 +146,16 @@ interface AbhyudayaContextValue {
   ) => boolean;
   payFarmerViaQr: () => boolean;
   payQrTransaction: (params: QrPaymentParams) => boolean;
+  publishFarmerProduct: (params: {
+    title: string;
+    category: MarketProduct['category'];
+    priceAbh: number;
+    stock: number;
+    unitLabel: string;
+    originRegion?: string;
+    description: string;
+    image?: string;
+  }) => MarketProduct | null;
   redeemOrders: RedeemOrder[];
   redeemRealBenefit: (itemType: RedeemItemType) => boolean;
   advanceRedeemStatus: (orderId: string) => void;
@@ -182,6 +192,8 @@ const SESSION_ENDED_KEY = 'abhyudaya_session_ended';
 const V3_MIGRATED_KEY = 'abhyudaya_v3_ksatria_migrated';
 const TRANSACTIONS_STORAGE_KEY = 'abhyudaya_scan_transactions';
 const REDEEM_ORDERS_STORAGE_KEY = 'abhyudaya_redeem_orders';
+const MARKET_PRODUCTS_STORAGE_KEY = 'abhyudaya_market_products';
+const HEALTH_RECORDS_STORAGE_KEY = 'abhyudaya_health_records';
 const FOUNDER_EMAIL = 'kosasihg88@gmail.com';
 const FOUNDER_DS_ID = 'DS-KSATRIA-001';
 
@@ -684,7 +696,16 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [claimedTodayByUser, setClaimedTodayByUser] = useState<Record<string, boolean>>({});
   const claimedToday = Boolean(claimedTodayByUser[digitalSoulId]);
 
-  const [marketProducts, setMarketProducts] = useState<MarketProduct[]>(INITIAL_MARKET_PRODUCTS);
+  const [marketProducts, setMarketProducts] = useState<MarketProduct[]>(() => {
+    const saved = readJsonStorage<MarketProduct[]>(MARKET_PRODUCTS_STORAGE_KEY);
+    if (Array.isArray(saved) && saved.length > 0) {
+      // Ensure core initial items always exist if not already in saved list
+      const savedIds = new Set(saved.map((p) => p.id));
+      const missingDefaults = INITIAL_MARKET_PRODUCTS.filter((d) => !savedIds.has(d.id));
+      return [...saved, ...missingDefaults];
+    }
+    return INITIAL_MARKET_PRODUCTS;
+  });
   const [proposals, setProposals] = useState<GovernanceProposal[]>(INITIAL_PROPOSALS);
 
   const [transactions, setTransactions] = useState<ScanTransaction[]>(() => {
@@ -706,7 +727,14 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const redeemOrders = allRedeemOrders.filter((o) => o.accountDsId === digitalSoulId);
 
-  const [healthHistory, setHealthHistory] = useState<HealthDiagnosisResult[]>([]);
+  const [allHealthRecords, setAllHealthRecords] = useState<HealthDiagnosisResult[]>(() => {
+    const saved = readJsonStorage<HealthDiagnosisResult[]>(HEALTH_RECORDS_STORAGE_KEY);
+    return Array.isArray(saved) ? saved : [];
+  });
+
+  const healthHistory = allHealthRecords.filter(
+    (h) => !h.accountDsId || h.accountDsId === digitalSoulId
+  );
   const [assistantLoading, setAssistantLoading] = useState<boolean>(false);
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([
     {
@@ -761,6 +789,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions.slice(0, 60)));
       localStorage.setItem(REDEEM_ORDERS_STORAGE_KEY, JSON.stringify(allRedeemOrders.slice(0, 40)));
+      localStorage.setItem(MARKET_PRODUCTS_STORAGE_KEY, JSON.stringify(marketProducts.slice(0, 40)));
+      localStorage.setItem(HEALTH_RECORDS_STORAGE_KEY, JSON.stringify(allHealthRecords.slice(0, 30)));
 
       const primary001 = accounts.find((a) => a.digitalSoulId === FOUNDER_DS_ID);
       if (primary001) {
@@ -783,7 +813,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // ignore storage quota errors
     }
-  }, [accounts, currentUserEmail, transactions, allRedeemOrders]);
+  }, [accounts, currentUserEmail, transactions, allRedeemOrders, marketProducts, allHealthRecords]);
 
   // Live planetary heartbeat
   useEffect(() => {
@@ -1810,6 +1840,77 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
+  const publishFarmerProduct = (params: {
+    title: string;
+    category: MarketProduct['category'];
+    priceAbh: number;
+    stock: number;
+    unitLabel: string;
+    originRegion?: string;
+    description: string;
+    image?: string;
+  }): MarketProduct | null => {
+    if (!ensureActiveSessionForMutation()) return null;
+    const cleanTitle = params.title.trim();
+    const cleanPrice = Number(params.priceAbh);
+    const cleanStock = Math.max(1, Math.round(Number(params.stock) || 1));
+    if (!cleanTitle || !Number.isFinite(cleanPrice) || cleanPrice <= 0) {
+      showToast(
+        lang === 'id'
+          ? 'Nama komoditas dan harga ABH wajib diisi dengan benar.'
+          : 'Crop title and valid ABH price are required.'
+      );
+      return null;
+    }
+
+    const fallbackRegion =
+      [profile.village, profile.regency].filter(Boolean).join(', ') || 'Luragung, Kuningan';
+    const sellerLabel = profile.fullName ? `${profile.fullName} (${ksatriaCode})` : scanActorName;
+    const created: MarketProduct = {
+      id: `mkt-user-${Date.now()}`,
+      titleId: cleanTitle,
+      titleEn: cleanTitle,
+      sellerName: sellerLabel,
+      sellerDsId: digitalSoulId,
+      originRegion: params.originRegion?.trim() || fallbackRegion,
+      category: params.category,
+      priceAbh: Number(cleanPrice.toFixed(2)),
+      stock: cleanStock,
+      unitId: params.unitLabel.trim() || '1 Paket Panen',
+      unitEn: params.unitLabel.trim() || '1 Harvest Pack',
+      middlemanSavedPct: 40,
+      image: params.image || undefined,
+      descriptionId:
+        params.description.trim() || 'Hasil panen segar langsung dari kebun KSATRIA tanpa tengkulak.',
+      descriptionEn:
+        params.description.trim() || 'Fresh harvest directly from KSATRIA farm with zero middlemen.',
+    };
+
+    setMarketProducts((prev) => [created, ...prev]);
+
+    appendScanTransaction({
+      category: 'market',
+      tags: ['ksatria', 'petani'],
+      titleId: `Listing Panen Baru KSATRIA: ${created.titleId} (${created.priceAbh} ABH · Stok ${created.stock})`,
+      titleEn: `New KSATRIA Farmer Listing: ${created.titleEn} (${created.priceAbh} ABH · Stock ${created.stock})`,
+      from: sellerLabel,
+      to: 'Toko Petani ABHYUDAYA',
+      amountAbh: 0,
+      signedLabel: 'Listing Aktif (Fee 0)',
+      citizenShareAbh: 0,
+      genesisFeeAbh: 0,
+      feeAbh: 0,
+      verifiedByLayer: 'Terverifikasi KSATRIA · Toko Petani Mandiri',
+    });
+
+    showToast(
+      lang === 'id'
+        ? `"${created.titleId}" resmi tayang di Toko Petani (0% tengkulak) & tercatat di SCAN!`
+        : `"${created.titleEn}" is now live on Farmers Market (0% middlemen) & logged on SCAN!`
+    );
+    return created;
+  };
+
   const diagnoseSymptoms = async (symptomInput: string): Promise<HealthDiagnosisResult> => {
     const clean = symptomInput.trim() || (lang === 'id' ? 'Pemeriksaan Rutin' : 'Routine Check');
     const aiRes = await diagnoseHealthWithAoi({ symptomInput: clean, lang });
@@ -1820,6 +1921,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const result: HealthDiagnosisResult = {
       id: `hlth-${Date.now()}`,
+      accountDsId: digitalSoulId,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       symptomInput: clean,
       diagnosisId: aiRes.diagnosis,
@@ -1834,14 +1936,14 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       savedToScan: false,
     };
 
-    setHealthHistory((prev) => [result, ...prev]);
+    setAllHealthRecords((prev) => [result, ...prev]);
     return result;
   };
 
   const saveHealthToScan = (diagId: string) => {
     const found = healthHistory.find((h) => h.id === diagId);
     if (!found || found.savedToScan) return;
-    setHealthHistory((prev) =>
+    setAllHealthRecords((prev) =>
       prev.map((h) => (h.id === diagId ? { ...h, savedToScan: true } : h))
     );
     appendScanTransaction({
@@ -2273,6 +2375,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         checkoutMarketCart,
         payFarmerViaQr,
         payQrTransaction,
+        publishFarmerProduct,
         redeemOrders,
         redeemRealBenefit,
         advanceRedeemStatus,

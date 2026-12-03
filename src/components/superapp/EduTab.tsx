@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import html2canvas from 'html2canvas';
 import {
   AlertCircle,
   Award,
   BookOpen,
   CheckCircle2,
   Coins,
+  Download,
   GraduationCap,
   Loader2,
   Sparkles,
@@ -13,10 +15,20 @@ import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { askEduTutorWithAoi } from '../../services/aoiClient';
 
 export const EduTab: React.FC = () => {
-  const { lang, citizenName, eduCourses, earnedCertificates, completeEduQuiz } = useAbhyudaya();
+  const {
+    lang,
+    citizenName,
+    ksatriaCode,
+    digitalSoulId,
+    eduCourses,
+    earnedCertificates,
+    completeEduQuiz,
+  } = useAbhyudaya();
   const [activeCourseId, setActiveCourseId] = useState<string>(eduCourses[0].id);
   const [answersByCourse, setAnswersByCourse] = useState<Record<string, Record<number, number>>>({});
   const [lastSubmittedResult, setLastSubmittedResult] = useState<Record<string, number>>({});
+  const [downloadingCert, setDownloadingCert] = useState(false);
+  const certRef = useRef<HTMLDivElement | null>(null);
 
   // AI Tutor state
   const [tutorQuestion, setTutorQuestion] = useState('');
@@ -48,6 +60,27 @@ export const EduTab: React.FC = () => {
     );
     setLastSubmittedResult((prev) => ({ ...prev, [activeCourse.id]: score }));
     completeEduQuiz(activeCourse, score);
+  };
+
+  const handleDownloadCertificate = async () => {
+    if (!certRef.current || downloadingCert) return;
+    setDownloadingCert(true);
+    try {
+      const canvas = await html2canvas(certRef.current, {
+        scale: 2.5,
+        backgroundColor: '#050A12',
+        logging: false,
+      });
+      const pngUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = pngUrl;
+      a.download = `sertifikat-${ksatriaCode.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${activeCourse.id}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } finally {
+      setDownloadingCert(false);
+    }
   };
 
   const handleAskTutor = async (qOverride?: string) => {
@@ -82,8 +115,8 @@ export const EduTab: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#94A3B8] mt-1">
             {lang === 'id'
-              ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat KSATRIA.'
-              : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus a KSATRIA Certificate.'}
+              ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat Resmi KSATRIA.'
+              : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus an Official KSATRIA Certificate.'}
           </p>
         </div>
         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-[#FFD700]/15 border border-amber-300 dark:border-[#FFD700]/45 text-xs font-bold text-amber-950 dark:text-[#FFD700] shrink-0">
@@ -250,7 +283,13 @@ export const EduTab: React.FC = () => {
                 : '3-Question Quiz — Earn +2 ABH & KSATRIA Certificate'}
             </h4>
             {typeof lastScore === 'number' && (
-              <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-[#FFD700]">
+              <span
+                className={`font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg border ${
+                  lastScore >= 2
+                    ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-300 dark:border-emerald-400/50 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-amber-50 dark:bg-[#FFD700]/15 border-amber-300 dark:border-[#FFD700]/45 text-amber-900 dark:text-[#FFD700]'
+                }`}
+              >
                 {lang === 'id' ? `Skor Terakhir: ${lastScore}/3` : `Last Score: ${lastScore}/3`}
               </span>
             )}
@@ -260,6 +299,7 @@ export const EduTab: React.FC = () => {
             {activeCourse.quiz.map((q, qIdx) => {
               const picked = courseAnswers[qIdx];
               const options = lang === 'id' ? q.optionsId : q.optionsEn;
+              const showReview = typeof lastScore === 'number' || isEarned;
               return (
                 <div
                   key={q.questionId}
@@ -271,13 +311,21 @@ export const EduTab: React.FC = () => {
                   <div className="space-y-2">
                     {options.map((opt, optIdx) => {
                       const isSelected = picked === optIdx;
+                      const isCorrectOpt = optIdx === q.correctIndex;
+                      const highlightCorrect = showReview && isSelected && isCorrectOpt;
+                      const highlightWrong = showReview && isSelected && !isCorrectOpt;
+
                       return (
                         <button
                           key={opt}
                           type="button"
                           onClick={() => handleSelectOption(qIdx, optIdx)}
                           className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-colors cursor-pointer min-h-[44px] ${
-                            isSelected
+                            highlightCorrect
+                              ? 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-500 text-emerald-950 dark:text-emerald-300 font-semibold'
+                              : highlightWrong
+                              ? 'bg-rose-50 dark:bg-rose-500/20 border-rose-400 text-rose-900 dark:text-rose-200 font-semibold'
+                              : isSelected
                               ? 'bg-sky-50 dark:bg-[#00E5FF]/15 border-sky-600 dark:border-[#00E5FF] text-sky-950 dark:text-[#00E5FF] font-semibold'
                               : 'bg-white dark:bg-[#050A12]/65 border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-[#FFD700]/60'
                           }`}
@@ -294,26 +342,80 @@ export const EduTab: React.FC = () => {
         </div>
 
         {isEarned ? (
-          <div className="bg-gradient-to-br from-amber-50 via-white to-emerald-50 dark:from-[#1A1305] dark:via-[#0A1428] dark:to-[#050A12] border-2 border-amber-300 dark:border-[#FFD700]/75 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-[#FFD700] text-amber-950 flex items-center justify-center shrink-0">
-                <Award className="w-7 h-7" />
-              </div>
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-[#FFD700]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Sertifikat KSATRIA Resmi' : 'Official KSATRIA Certificate'}</span>
+          <div className="space-y-3">
+            {/* Printable / Exportable Inline-Hex Hologram Certificate */}
+            <div
+              ref={certRef}
+              className="rounded-2xl p-5 sm:p-6 space-y-4"
+              style={{
+                background: 'linear-gradient(145deg, #050A12 0%, #0A1428 55%, #050A12 100%)',
+                border: '2px solid #FFD700',
+                boxShadow: '0 0 28px rgba(255, 215, 0, 0.2)',
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid rgba(255, 215, 0, 0.35)' }}>
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: '#FFD700', color: '#050A12' }}
+                  >
+                    <Award className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold tracking-widest" style={{ color: '#00E5FF' }}>
+                      ABHYUDAYA EDU · SERTIFIKAT RESMI KSATRIA
+                    </p>
+                    <p className="font-mono-tabular text-[11px]" style={{ color: '#FDE68A' }}>
+                      {ksatriaCode} · {digitalSoulId}
+                    </p>
+                  </div>
                 </div>
-                <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  {citizenName} — {lang === 'id' ? activeCourse.titleId : activeCourse.titleEn}
+                <span
+                  className="px-2.5 py-1 rounded-lg font-mono-tabular text-[11px] font-bold"
+                  style={{
+                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                    border: '1px solid rgba(52, 211, 153, 0.5)',
+                    color: '#6EE7B7',
+                  }}
+                >
+                  TERVERIFIKASI SCAN (+2 ABH)
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <p className="text-xs" style={{ color: '#94A3B8' }}>
+                  {lang === 'id' ? 'Diberikan dengan bangga kepada:' : 'Proudly awarded to:'}
                 </p>
-                <p className="text-xs text-emerald-800 dark:text-emerald-400 font-semibold">
-                  {lang === 'id'
-                    ? 'Lulus Kuis · Hadiah +2 ABH telah dikirim & tercatat permanen di ABHYUDAYA SCAN.'
-                    : 'Quiz Passed · +2 ABH reward credited & permanently recorded on ABHYUDAYA SCAN.'}
+                <h4 className="font-display text-2xl font-black" style={{ color: '#FFD700' }}>
+                  {citizenName}
+                </h4>
+                <p className="text-sm font-bold pt-1" style={{ color: '#FFFFFF' }}>
+                  {lang === 'id' ? activeCourse.titleId : activeCourse.titleEn}
+                </p>
+                <p className="text-xs leading-relaxed" style={{ color: '#A5F3FC' }}>
+                  {activeCourse.instructorLayer} · {activeCourse.level} ·{' '}
+                  {lang === 'id' ? 'Fee 0 ABH · Tanpa Biaya Sekolah' : '0 Fee · Free Global School'}
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              disabled={downloadingCert}
+              onClick={handleDownloadCertificate}
+              className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm rounded-xl cursor-pointer min-h-[46px]"
+            >
+              {downloadingCert ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              <span>
+                {downloadingCert
+                  ? lang === 'id'
+                    ? 'Membuat File Sertifikat...'
+                    : 'Generating Certificate...'
+                  : lang === 'id'
+                  ? 'Unduh Sertifikat Resmi KSATRIA (PNG)'
+                  : 'Download Official KSATRIA Certificate (PNG)'}
+              </span>
+            </button>
           </div>
         ) : (
           <button
