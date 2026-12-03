@@ -19,6 +19,9 @@ import {
   LeaderboardEntry,
   MainView,
   MarketProduct,
+  QrPaymentParams,
+  RedeemItemType,
+  RedeemOrder,
   ScanTransaction,
 } from '../types/abhyudaya';
 import {
@@ -142,6 +145,10 @@ interface AbhyudayaContextValue {
     buyerCountry?: string
   ) => boolean;
   payFarmerViaQr: () => boolean;
+  payQrTransaction: (params: QrPaymentParams) => boolean;
+  redeemOrders: RedeemOrder[];
+  redeemRealBenefit: (itemType: RedeemItemType) => boolean;
+  advanceRedeemStatus: (orderId: string) => void;
   diagnoseSymptoms: (symptomInput: string) => Promise<HealthDiagnosisResult>;
   saveHealthToScan: (diagId: string) => void;
   completeEduQuiz: (course: EduCourse, score: number) => boolean;
@@ -174,6 +181,7 @@ const CURRENT_USER_KEY = 'abhyudaya_current_user_email';
 const SESSION_ENDED_KEY = 'abhyudaya_session_ended';
 const V3_MIGRATED_KEY = 'abhyudaya_v3_ksatria_migrated';
 const TRANSACTIONS_STORAGE_KEY = 'abhyudaya_scan_transactions';
+const REDEEM_ORDERS_STORAGE_KEY = 'abhyudaya_redeem_orders';
 const FOUNDER_EMAIL = 'kosasihg88@gmail.com';
 const FOUNDER_DS_ID = 'DS-KSATRIA-001';
 
@@ -691,6 +699,13 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return INITIAL_SCAN_TRANSACTIONS;
   });
 
+  const [allRedeemOrders, setAllRedeemOrders] = useState<RedeemOrder[]>(() => {
+    const saved = readJsonStorage<RedeemOrder[]>(REDEEM_ORDERS_STORAGE_KEY);
+    return Array.isArray(saved) ? saved : [];
+  });
+
+  const redeemOrders = allRedeemOrders.filter((o) => o.accountDsId === digitalSoulId);
+
   const [healthHistory, setHealthHistory] = useState<HealthDiagnosisResult[]>([]);
   const [assistantLoading, setAssistantLoading] = useState<boolean>(false);
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([
@@ -745,6 +760,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.removeItem(CURRENT_USER_KEY);
       }
       localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions.slice(0, 60)));
+      localStorage.setItem(REDEEM_ORDERS_STORAGE_KEY, JSON.stringify(allRedeemOrders.slice(0, 40)));
 
       const primary001 = accounts.find((a) => a.digitalSoulId === FOUNDER_DS_ID);
       if (primary001) {
@@ -767,7 +783,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // ignore storage quota errors
     }
-  }, [accounts, currentUserEmail, transactions]);
+  }, [accounts, currentUserEmail, transactions, allRedeemOrders]);
 
   // Live planetary heartbeat
   useEffect(() => {
@@ -1554,47 +1570,244 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return true;
   };
 
-  const payFarmerViaQr = (): boolean => {
+  const payQrTransaction = ({
+    recipientName,
+    recipientId,
+    amountAbh,
+    note,
+    isMerchant = false,
+  }: QrPaymentParams): boolean => {
     if (!ensureActiveSessionForMutation()) return false;
-    const amount = 2;
-    if (balanceAbh < amount) {
+    const cleanRecipient = recipientName.trim();
+    const cleanAmount = Number(amountAbh);
+    if (!cleanRecipient || !Number.isFinite(cleanAmount) || cleanAmount <= 0) {
       showToast(
         lang === 'id'
-          ? 'Saldo tidak cukup untuk bayar QR (-2 ABH).'
-          : 'Insufficient balance for QR payment (-2 ABH).'
+          ? 'Data penerima atau jumlah ABH QR tidak valid.'
+          : 'Invalid QR recipient or ABH amount.'
       );
       return false;
     }
+    if (cleanAmount > balanceAbh) {
+      showToast(
+        lang === 'id'
+          ? `Saldo (${balanceAbh} ABH) tidak cukup untuk bayar QR -${cleanAmount} ABH.`
+          : `Insufficient balance (${balanceAbh} ABH) for QR payment (-${cleanAmount} ABH).`
+      );
+      return false;
+    }
+    if (recipientId && recipientId.trim().toUpperCase() === digitalSoulId.toUpperCase()) {
+      showToast(
+        lang === 'id'
+          ? 'Tidak dapat mengirim pembayaran QR ke ID KSATRIA Anda sendiri.'
+          : 'Cannot send a QR payment to your own KSATRIA ID.'
+      );
+      return false;
+    }
+
     updateActiveAccount((acc) => {
-      const nextBal = Number((acc.balanceAbh - amount).toFixed(2));
+      const nextBal = Number((acc.balanceAbh - cleanAmount).toFixed(2));
       return {
         ...acc,
         balanceAbh: nextBal,
         balanceHistory: [...acc.balanceHistory.slice(-9), nextBal],
-        farmerHelpCount: acc.farmerHelpCount + 1,
+        farmerHelpCount: isMerchant ? acc.farmerHelpCount + 1 : acc.farmerHelpCount,
       };
     });
-    setMarketProducts((prev) =>
-      prev.map((p) => (p.id === 'mkt-beras' ? { ...p, stock: Math.max(0, p.stock - 1) } : p))
+
+    if (isMerchant && cleanRecipient.toLowerCase().includes('subak')) {
+      setMarketProducts((prev) =>
+        prev.map((p) => (p.id === 'mkt-beras' ? { ...p, stock: Math.max(0, p.stock - 1) } : p))
+      );
+    }
+
+    const toLabel = recipientId ? `${cleanRecipient} (${recipientId})` : cleanRecipient;
+    const cleanNote = note?.trim();
+
+    appendScanTransaction({
+      category: isMerchant ? 'market' : 'wallet',
+      tags: isMerchant ? ['ksatria', 'petani'] : ['ksatria'],
+      titleId: `Bayar QR${isMerchant ? ' Petani' : ''}: ke ${cleanRecipient}${cleanNote ? ` (${cleanNote})` : ''} -${cleanAmount} ABH`,
+      titleEn: `QR Pay${isMerchant ? ' Farmer' : ''}: to ${cleanRecipient}${cleanNote ? ` (${cleanNote})` : ''} -${cleanAmount} ABH`,
+      from: scanActorName,
+      to: toLabel,
+      amountAbh: cleanAmount,
+      signedLabel: `-${cleanAmount} ABH`,
+      citizenShareAbh: Number((cleanAmount * 0.99).toFixed(2)),
+      genesisFeeAbh: Number((cleanAmount * 0.01).toFixed(2)),
+      feeAbh: 0,
+      verifiedByLayer: isMerchant
+        ? 'Terverifikasi KSATRIA · QR Petani'
+        : 'Terverifikasi KSATRIA · QR Bayar',
+    });
+
+    showToast(
+      lang === 'id'
+        ? isMerchant
+          ? `Terima kasih KSATRIA! ${cleanRecipient} menerima ${cleanAmount} ABH langsung tanpa tengkulak.`
+          : `Pembayaran QR ${cleanAmount} ABH ke ${cleanRecipient} berhasil (Fee 0) & tercatat di SCAN.`
+        : isMerchant
+        ? `Thank you KSATRIA! ${cleanRecipient} received ${cleanAmount} ABH directly with zero middlemen.`
+        : `QR payment of ${cleanAmount} ABH to ${cleanRecipient} succeeded (0 Fee) & logged on SCAN.`
     );
+    return true;
+  };
+
+  const payFarmerViaQr = (): boolean => {
+    return payQrTransaction({
+      recipientName: 'Kelompok Tani Subak Nusantara',
+      recipientId: 'DS-PETANI-SUBAK-01',
+      amountAbh: 2,
+      note: 'Beras Premium 2 Kg',
+      isMerchant: true,
+    });
+  };
+
+  const redeemRealBenefit = (itemType: RedeemItemType): boolean => {
+    if (!ensureActiveSessionForMutation()) return false;
+
+    const addressParts = [
+      profile.streetAddress,
+      profile.village ? `Desa ${profile.village}` : '',
+      profile.district ? `Kec. ${profile.district}` : '',
+      profile.regency ? `Kab. ${profile.regency}` : '',
+      profile.province,
+      profile.postalCode,
+    ].filter((s) => Boolean(s && s.trim()));
+
+    if (addressParts.length < 2) {
+      setShowCompleteProfileModal(true);
+      showToast(
+        lang === 'id'
+          ? 'Lengkapi alamat pengiriman di Profil KSATRIA terlebih dahulu sebelum menukar manfaat fisik.'
+          : 'Complete your delivery address in your KSATRIA Profile before redeeming physical benefits.'
+      );
+      return false;
+    }
+
+    const catalog: Record<
+      RedeemItemType,
+      {
+        titleId: string;
+        titleEn: string;
+        quantityLabel: string;
+        costAbh: number;
+        provider: string;
+        etaLabel: string;
+      }
+    > = {
+      rice: {
+        titleId: 'Beras Organik Subak (5 Kg)',
+        titleEn: 'Subak Organic Rice (5 Kg)',
+        quantityLabel: '5 Kg Beras',
+        costAbh: 5,
+        provider: 'Gudang Pangan Subak Nusantara',
+        etaLabel: '< 2 Jam Kurir Desa',
+      },
+      water: {
+        titleId: 'Paket Air Minum Higienis (5 L)',
+        titleEn: 'Clean Drinking Water Pack (5 L)',
+        quantityLabel: '5 Liter Air',
+        costAbh: 5,
+        provider: 'Koperasi Mata Air Ciremai',
+        etaLabel: '< 1 Jam Antar Lokal',
+      },
+      electricity: {
+        titleId: 'Token Listrik Surya Bersih (10 kWh)',
+        titleEn: 'Clean Solar Power Token (10 kWh)',
+        quantityLabel: '10 kWh Listrik',
+        costAbh: 10,
+        provider: 'Jaringan Mikrogrid Surya AOI',
+        etaLabel: 'Aktif Instan (< 5 Menit)',
+      },
+    };
+
+    const chosen = catalog[itemType];
+    if (balanceAbh < chosen.costAbh) {
+      showToast(
+        lang === 'id'
+          ? `Saldo (${balanceAbh} ABH) belum cukup untuk menukar ${chosen.titleId} (${chosen.costAbh} ABH).`
+          : `Insufficient balance (${balanceAbh} ABH) to redeem ${chosen.titleEn} (${chosen.costAbh} ABH).`
+      );
+      return false;
+    }
+
+    updateActiveAccount((acc) => {
+      const nextBal = Number((acc.balanceAbh - chosen.costAbh).toFixed(2));
+      return {
+        ...acc,
+        balanceAbh: nextBal,
+        balanceHistory: [...acc.balanceHistory.slice(-9), nextBal],
+        farmerHelpCount: itemType === 'rice' ? acc.farmerHelpCount + 1 : acc.farmerHelpCount,
+      };
+    });
+
+    const destinationAddress = addressParts.join(', ');
+    const orderCode = `ABH-ORD-${Math.floor(100000 + Math.random() * 899999)}`;
+    const newOrder: RedeemOrder = {
+      id: `ord-${Date.now()}`,
+      orderCode,
+      accountDsId: digitalSoulId,
+      itemType,
+      titleId: chosen.titleId,
+      titleEn: chosen.titleEn,
+      quantityLabel: chosen.quantityLabel,
+      costAbh: chosen.costAbh,
+      recipientName: profile.fullName || citizenName,
+      destinationAddress,
+      status: 'processing',
+      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      etaLabel: chosen.etaLabel,
+    };
+
+    setAllRedeemOrders((prev) => [newOrder, ...prev]);
 
     appendScanTransaction({
       category: 'market',
-      tags: ['ksatria', 'petani'],
-      titleId: 'Bayar QR Petani: Beras ke Kelompok Tani Subak Nusantara -2 ABH',
-      titleEn: 'QR Farmer Pay: Rice to Kelompok Tani Subak Nusantara -2 ABH',
+      tags: itemType === 'rice' ? ['ksatria', 'petani'] : ['ksatria'],
+      titleId: `Klaim Manfaat Nyata: ${chosen.titleId} ke ${profile.regency || profile.village || 'Alamat KSATRIA'} (-${chosen.costAbh} ABH)`,
+      titleEn: `Real Benefit Redemption: ${chosen.titleEn} to ${profile.regency || profile.village || 'KSATRIA Address'} (-${chosen.costAbh} ABH)`,
       from: scanActorName,
-      to: 'Kelompok Tani Subak Nusantara',
-      amountAbh: 2,
-      signedLabel: '-2 ABH',
-      citizenShareAbh: 1.98,
-      genesisFeeAbh: 0.02,
+      to: chosen.provider,
+      amountAbh: chosen.costAbh,
+      signedLabel: `-${chosen.costAbh} ABH`,
+      citizenShareAbh: Number((chosen.costAbh * 0.99).toFixed(2)),
+      genesisFeeAbh: Number((chosen.costAbh * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi KSATRIA · QR Bayar',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Paritas Aset Nyata',
     });
 
-    showToast('Terima kasih KSATRIA! Petani menerima 2 ABH langsung tanpa tengkulak.');
+    showToast(
+      lang === 'id'
+        ? `Pesanan ${chosen.titleId} (${orderCode}) diproses menuju ${profile.village || profile.regency || 'alamat Anda'}!`
+        : `Order ${chosen.titleEn} (${orderCode}) is processing to your address!`
+    );
     return true;
+  };
+
+  const advanceRedeemStatus = (orderId: string) => {
+    setAllRedeemOrders((prev) =>
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const nextStatus: RedeemOrder['status'] =
+          order.status === 'processing'
+            ? 'dispatched'
+            : order.status === 'dispatched'
+            ? 'delivered'
+            : 'delivered';
+        if (nextStatus === order.status) return order;
+        showToast(
+          nextStatus === 'dispatched'
+            ? lang === 'id'
+              ? `Kurir Subak sedang mengantar ${order.titleId} (${order.orderCode})!`
+              : `Subak courier dispatched ${order.titleEn} (${order.orderCode})!`
+            : lang === 'id'
+            ? `${order.titleId} (${order.orderCode}) telah diterima di alamat KSATRIA!`
+            : `${order.titleEn} (${order.orderCode}) delivered to KSATRIA address!`
+        );
+        return { ...order, status: nextStatus };
+      })
+    );
   };
 
   const diagnoseSymptoms = async (symptomInput: string): Promise<HealthDiagnosisResult> => {
@@ -2059,6 +2272,10 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         buyMarketProduct,
         checkoutMarketCart,
         payFarmerViaQr,
+        payQrTransaction,
+        redeemOrders,
+        redeemRealBenefit,
+        advanceRedeemStatus,
         diagnoseSymptoms,
         saveHealthToScan,
         completeEduQuiz,

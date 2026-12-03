@@ -10,14 +10,18 @@ import {
   Droplets,
   Flame,
   History,
+  MapPin,
+  PackageCheck,
   QrCode,
   Send,
   ShieldCheck,
+  Truck,
   Users,
   Wheat,
   Zap,
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
+import { RedeemItemType } from '../../types/abhyudaya';
 import { QrPaymentModal } from '../QrPaymentModal';
 import { PinConfirmModal } from '../PinConfirmModal';
 import { KsatriaAvatar } from '../KsatriaAvatar';
@@ -42,7 +46,11 @@ export const WalletTab: React.FC = () => {
     claimDailyUbi,
     simulateReferralJoin,
     sendAbh,
+    redeemOrders,
+    redeemRealBenefit,
+    advanceRedeemStatus,
     openSuperAppTab,
+    setMainView,
   } = useAbhyudaya();
 
   const [recipient, setRecipient] = useState('Kelompok Tani Subak Nusantara');
@@ -54,8 +62,9 @@ export const WalletTab: React.FC = () => {
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('show');
   const [idCardOpen, setIdCardOpen] = useState(false);
   const [pendingPinAction, setPendingPinAction] = useState<
-    'send' | 'ubi-today' | 'ubi-simulate' | null
+    'send' | 'ubi-today' | 'ubi-simulate' | 'redeem' | null
   >(null);
+  const [pendingRedeemItem, setPendingRedeemItem] = useState<RedeemItemType | null>(null);
 
   const sendSectionRef = useRef<HTMLElement | null>(null);
 
@@ -352,6 +361,222 @@ export const WalletTab: React.FC = () => {
         </section>
       </div>
 
+      {/* V4.1: Tukar ABH ke Manfaat Nyata (Kirim ke Alamat Profil) + Pelacakan Pengiriman */}
+      <section className="holo-card p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
+          <div className="space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-[#FFD700]">
+              PARITAS ASET NYATA · KIRIM KE ALAMAT KSATRIA
+            </p>
+            <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+              {lang === 'id'
+                ? 'Tukar ABH ke Beras, Air & Listrik Surya'
+                : 'Redeem ABH for Real Rice, Clean Water & Solar Power'}
+            </h3>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-[#94A3B8]">
+              <MapPin className="w-3.5 h-3.5 text-sky-700 dark:text-[#00E5FF] shrink-0" />
+              <span>
+                {profile.village || profile.regency
+                  ? [
+                      profile.streetAddress,
+                      profile.village ? `Desa ${profile.village}` : '',
+                      profile.district ? `Kec. ${profile.district}` : '',
+                      profile.regency ? `Kab. ${profile.regency}` : '',
+                      profile.province,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')
+                  : lang === 'id'
+                  ? 'Alamat pengiriman belum lengkap'
+                  : 'Delivery address not completed yet'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setMainView('profile');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="font-bold text-sky-800 dark:text-[#00E5FF] hover:underline cursor-pointer"
+              >
+                {lang === 'id' ? 'Ubah Alamat' : 'Edit Address'}
+              </button>
+            </div>
+          </div>
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/40 text-xs font-bold text-emerald-900 dark:text-emerald-300 self-start">
+            <Truck className="w-4 h-4" />
+            <span>{lang === 'id' ? 'Ongkir 0 ABH · Jaminan Paritas 1:1' : '0 ABH Shipping · 1:1 Parity'}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            {
+              type: 'rice' as RedeemItemType,
+              title: lang === 'id' ? 'Beras Organik Subak (5 Kg)' : 'Subak Organic Rice (5 Kg)',
+              desc: lang === 'id' ? 'Langsung dari lumbung petani ke pintu rumah Anda.' : 'Direct from farmer rice barns to your door.',
+              cost: 5,
+              badge: '5 Kg Beras',
+              icon: Wheat,
+              accent: 'text-amber-800 dark:text-[#FFD700] bg-amber-50 dark:bg-[#FFD700]/15 border-amber-200 dark:border-[#FFD700]/40',
+            },
+            {
+              type: 'water' as RedeemItemType,
+              title: lang === 'id' ? 'Air Minum Higienis (5 L)' : 'Clean Drinking Water (5 L)',
+              desc: lang === 'id' ? 'Koperasi mata air pegunungan steril siap konsumsi.' : 'Sterile mountain spring water co-op supply.',
+              cost: 5,
+              badge: '5 Liter Air',
+              icon: Droplets,
+              accent: 'text-sky-800 dark:text-[#00E5FF] bg-sky-50 dark:bg-[#00E5FF]/15 border-sky-200 dark:border-[#00E5FF]/40',
+            },
+            {
+              type: 'electricity' as RedeemItemType,
+              title: lang === 'id' ? 'Token Listrik Surya (10 kWh)' : 'Solar Power Token (10 kWh)',
+              desc: lang === 'id' ? 'Kode token kWh energi bersih aktif instan.' : 'Instant clean microgrid kWh power token.',
+              cost: 10,
+              badge: '10 kWh Listrik',
+              icon: Zap,
+              accent: 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-400/40',
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            const insufficient = balanceAbh < item.cost;
+            return (
+              <div
+                key={item.type}
+                className="rounded-2xl border border-slate-200 dark:border-white/15 bg-slate-50/75 dark:bg-white/[0.04] p-4 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${item.accent}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <span className="font-mono-tabular text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white dark:bg-[#050A12] border border-slate-200 dark:border-white/15 text-slate-900 dark:text-[#FFD700]">
+                      {item.cost} ABH
+                    </span>
+                  </div>
+                  <div>
+                    <h4 className="font-display text-base font-extrabold text-slate-900 dark:text-white">
+                      {item.title}
+                    </h4>
+                    <p className="text-xs text-slate-600 dark:text-[#94A3B8] mt-1 leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={insufficient}
+                  onClick={() => {
+                    setPendingRedeemItem(item.type);
+                    setPendingPinAction('redeem');
+                  }}
+                  className="btn-gold-holo w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 text-xs font-extrabold rounded-xl cursor-pointer min-h-[44px] disabled:opacity-45"
+                >
+                  <PackageCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {insufficient
+                      ? lang === 'id'
+                        ? `Butuh ${item.cost} ABH`
+                        : `Need ${item.cost} ABH`
+                      : lang === 'id'
+                      ? `Tukar ${item.cost} ABH & Kirim`
+                      : `Redeem ${item.cost} ABH`}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Pelacakan Pengiriman Aktif */}
+        {redeemOrders.length > 0 && (
+          <div className="pt-2 border-t border-slate-100 dark:border-white/10 space-y-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-[#00E5FF]">
+              {lang === 'id'
+                ? `Pelacakan Pengiriman Manfaat (${redeemOrders.length})`
+                : `Benefit Delivery Tracking (${redeemOrders.length})`}
+            </p>
+            <div className="space-y-3">
+              {redeemOrders.slice(0, 4).map((order) => {
+                const stepIndex =
+                  order.status === 'processing' ? 1 : order.status === 'dispatched' ? 2 : 3;
+                return (
+                  <div
+                    key={order.id}
+                    className="rounded-xl border border-slate-200 dark:border-[#00E5FF]/30 bg-white dark:bg-[#050A12]/75 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono-tabular text-xs font-extrabold text-amber-800 dark:text-[#FFD700]">
+                            {order.orderCode}
+                          </span>
+                          <span className="text-xs text-slate-400">·</span>
+                          <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#94A3B8]">
+                            {order.createdAt} ({order.etaLabel})
+                          </span>
+                        </div>
+                        <h5 className="font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-0.5">
+                          {lang === 'id' ? order.titleId : order.titleEn}
+                        </h5>
+                        <p className="text-xs text-slate-600 dark:text-[#94A3B8] mt-0.5">
+                          {lang === 'id' ? 'Tujuan:' : 'Destination:'} {order.destinationAddress}
+                        </p>
+                      </div>
+
+                      {order.status !== 'delivered' ? (
+                        <button
+                          type="button"
+                          onClick={() => advanceRedeemStatus(order.id)}
+                          className="btn-cyan-holo px-3 py-1.5 text-xs rounded-lg cursor-pointer shrink-0"
+                        >
+                          {order.status === 'processing'
+                            ? lang === 'id'
+                              ? 'Kirim Kurir Subak →'
+                              : 'Dispatch Courier →'
+                            : lang === 'id'
+                            ? 'Konfirmasi Diterima ✓'
+                            : 'Confirm Delivered ✓'}
+                        </button>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-400/50 text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                          ✅ {lang === 'id' ? 'Selesai Diterima' : 'Delivered'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 3-Step Delivery Progress Bar */}
+                    <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
+                      {[
+                        { num: 1, label: lang === 'id' ? '1. Diproses Gudang' : '1. Processing' },
+                        { num: 2, label: lang === 'id' ? '2. Kurir Subak' : '2. On the Way' },
+                        { num: 3, label: lang === 'id' ? '3. Diterima KSATRIA' : '3. Delivered' },
+                      ].map((step) => {
+                        const active = stepIndex >= step.num;
+                        return (
+                          <div
+                            key={step.num}
+                            className={`px-2.5 py-2 rounded-lg border text-center transition-colors ${
+                              active
+                                ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-400 dark:border-emerald-400/60 text-emerald-900 dark:text-emerald-300'
+                                : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {step.label}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Row 2: Glass Transaction History List inside Wallet */}
       <section className="holo-card-cyan p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
@@ -615,20 +840,37 @@ export const WalletTab: React.FC = () => {
             ? lang === 'id'
               ? `Konfirmasi Simulasi Klaim UBI (Hari ke-${streakDays >= 7 ? 1 : streakDays + 1})`
               : `Confirm UBI Simulation Claim (Day ${streakDays >= 7 ? 1 : streakDays + 1})`
+            : pendingPinAction === 'redeem'
+            ? lang === 'id'
+              ? `Tukar ABH ke ${
+                  pendingRedeemItem === 'rice'
+                    ? 'Beras Organik Subak 5 Kg (5 ABH)'
+                    : pendingRedeemItem === 'water'
+                    ? 'Air Minum Higienis 5 L (5 ABH)'
+                    : 'Token Listrik Surya 10 kWh (10 ABH)'
+                }`
+              : `Redeem ABH for physical ${pendingRedeemItem || 'benefit'}`
             : lang === 'id'
             ? `Kirim ${parsedAmount} ABH ke ${recipient}`
             : `Send ${parsedAmount} ABH to ${recipient}`
         }
-        onClose={() => setPendingPinAction(null)}
+        onClose={() => {
+          setPendingPinAction(null);
+          setPendingRedeemItem(null);
+        }}
         onConfirmSuccess={() => {
           const action = pendingPinAction;
+          const redeemTarget = pendingRedeemItem;
           setPendingPinAction(null);
+          setPendingRedeemItem(null);
           if (action === 'ubi-today') {
             claimDailyUbi(false);
           } else if (action === 'ubi-simulate') {
             claimDailyUbi(true);
           } else if (action === 'send') {
             executeTransfer();
+          } else if (action === 'redeem' && redeemTarget) {
+            redeemRealBenefit(redeemTarget);
           }
         }}
       />

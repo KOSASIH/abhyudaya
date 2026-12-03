@@ -212,3 +212,31 @@ export interface LeaderboardEntry {
   isCurrentUser?: boolean;
   isFounder?: boolean;
 }
+
+export interface QrPaymentParams {
+  recipientName: string;
+  recipientId?: string;
+  amountAbh: number;
+  note?: string;
+  isMerchant?: boolean;
+}
+
+export type RedeemItemType = 'rice' | 'water' | 'electricity';
+export type RedeemStatus = 'processing' | 'dispatched' | 'delivered';
+
+export interface RedeemOrder {
+  id: string;
+  orderCode: string;
+  accountDsId: string;
+  itemType: RedeemItemType;
+  titleId: string;
+  titleEn: string;
+  quantityLabel: string;
+  costAbh: number;
+  recipientName: string;
+  destinationAddress: string;
+  status: RedeemStatus;
+  createdAt: string;
+  etaLabel: string;
+}
+
