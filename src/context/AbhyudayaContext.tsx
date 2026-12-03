@@ -100,6 +100,7 @@ interface AbhyudayaContextValue {
     duplicateIdentifier?: string;
     error?: string;
   };
+  updateProfileAvatar: (avatarDataUrl: string | null) => boolean;
   verifyTransactionPin: (pinInput: string) => boolean;
   balanceAbh: number;
   balanceHistory: number[];
@@ -189,6 +190,7 @@ const DEFAULT_PROFILE: KsatriaProfile = {
   ksatriaRole: 'KSATRIA',
   motto: '',
   transactionPin: '',
+  avatarDataUrl: '',
   isFounder: false,
   isVerified: false,
   verificationBonusClaimed: false,
@@ -211,6 +213,7 @@ const FOUNDER_SEED_ACCOUNT: KsatriaAccount = {
   ksatriaRole: 'FOUNDER - Pendiri ABHYUDAYA',
   motto: 'Bangun Peradaban Baru Dari Luragung Untuk Dunia',
   transactionPin: '1978',
+  avatarDataUrl: '',
   isFounder: true,
   isVerified: true,
   verificationBonusClaimed: true,
@@ -250,6 +253,16 @@ function formatKsatriaCode(digitalSoulId: string): string {
   const match = digitalSoulId.match(/(\d+)$/);
   if (match) return `KSATRIA #${match[1]}`;
   return digitalSoulId.replace('DS-', '').replace('-', ' #');
+}
+
+function sanitizeAvatarDataUrl(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 600_000) return '';
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
 }
 
 function matchesIdentifier(acc: KsatriaAccount, rawIdentifier: string): boolean {
@@ -358,6 +371,7 @@ function migrateAccountToV3(
       isFounder: true,
       isVerified: true,
       verificationBonusClaimed: true,
+      avatarDataUrl: sanitizeAvatarDataUrl(raw.avatarDataUrl),
       balanceAbh: preservedBalance,
       balanceHistory: updatedHistory,
       streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 3,
@@ -383,6 +397,7 @@ function migrateAccountToV3(
     email: String(raw.email || '').replace(/abhyudayan/gi, 'ksatria'),
     ksatriaRole: cleanRole,
     isFounder: false,
+    avatarDataUrl: sanitizeAvatarDataUrl(raw.avatarDataUrl),
     balanceAbh: rawBalance,
     balanceHistory: rawHistory,
     streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 1,
@@ -633,6 +648,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     ksatriaRole: activeAccount.ksatriaRole,
     motto: activeAccount.motto,
     transactionPin: activeAccount.transactionPin,
+    avatarDataUrl: activeAccount.avatarDataUrl || '',
     isFounder: isFounder,
     isVerified: activeAccount.isVerified,
     verificationBonusClaimed: activeAccount.verificationBonusClaimed,
@@ -1137,6 +1153,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       postalCode: updated.postalCode.trim(),
       motto: updated.motto.trim(),
       transactionPin: updated.transactionPin.trim(),
+      avatarDataUrl: sanitizeAvatarDataUrl(updated.avatarDataUrl),
       isVerified: true,
       verificationBonusClaimed: true,
       updatedAt: updatedAtLabel,
@@ -1198,6 +1215,41 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     return { ok: true, bonusAwarded: firstTimeVerification };
+  };
+
+  const updateProfileAvatar = (avatarDataUrl: string | null): boolean => {
+    const cleanAvatar = avatarDataUrl ? sanitizeAvatarDataUrl(avatarDataUrl) : '';
+    if (avatarDataUrl && !cleanAvatar) {
+      showToast(
+        lang === 'id'
+          ? 'Format atau ukuran foto tidak valid. Gunakan PNG/JPG/WEBP di bawah 500 KB.'
+          : 'Invalid image format or size. Use PNG/JPG/WEBP under 500 KB.'
+      );
+      return false;
+    }
+
+    if (isPendingSignup && pendingAccount) {
+      setPendingAccount((prev) => (prev ? { ...prev, avatarDataUrl: cleanAvatar } : prev));
+    } else {
+      setAccounts((prev) =>
+        prev.map((acc) =>
+          acc.digitalSoulId === activeAccount.digitalSoulId
+            ? { ...acc, avatarDataUrl: cleanAvatar }
+            : acc
+        )
+      );
+    }
+
+    showToast(
+      cleanAvatar
+        ? lang === 'id'
+          ? 'Foto profil KSATRIA berhasil diperbarui!'
+          : 'KSATRIA profile picture updated!'
+        : lang === 'id'
+        ? 'Foto profil dihapus, kembali ke inisial.'
+        : 'Profile picture removed.'
+    );
+    return true;
   };
 
   const verifyTransactionPin = (pinInput: string): boolean => {
@@ -1945,6 +1997,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setShowCompleteProfileModal,
         joinAsKsatria,
         saveProfile,
+        updateProfileAvatar,
         verifyTransactionPin,
         balanceAbh,
         balanceHistory,

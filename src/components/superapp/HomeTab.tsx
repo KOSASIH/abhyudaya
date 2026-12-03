@@ -27,6 +27,7 @@ import {
   OiDispatchResult,
   TtsVoiceName,
 } from '../../services/aoiClient';
+import { KsatriaAvatar } from '../KsatriaAvatar';
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -241,27 +242,37 @@ export const HomeTab: React.FC = () => {
       {/* Greeting Banner: Selamat Datang, KSATRIA #001 + Balance + Streak + Rank */}
       <div className="bg-gradient-to-r from-amber-50 via-white to-sky-50 border border-amber-300/90 rounded-2xl p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs font-bold text-amber-800 tracking-wide">
-                {lang === 'id'
-                  ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
-                  : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
-              </p>
+          <div className="flex items-start sm:items-center gap-3.5">
+            <KsatriaAvatar
+              src={profile.avatarDataUrl}
+              name={profile.fullName || citizenName}
+              sizeClass="w-12 h-12 sm:w-14 sm:h-14"
+              textClass="text-lg sm:text-xl"
+              roundedClass="rounded-2xl"
+              borderClass="border-2 border-amber-400"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs font-bold text-amber-800 tracking-wide">
+                  {lang === 'id'
+                    ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
+                    : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
+                </p>
+                {isFounder && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950 shadow-[0_0_14px_rgba(255,215,0,0.65)]">
+                    👑 FOUNDER
+                  </span>
+                )}
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                {lang === 'id' ? `Selamat Datang, ${citizenName}` : `Welcome, ${citizenName}`}
+              </h1>
               {isFounder && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950 shadow-[0_0_14px_rgba(255,215,0,0.65)]">
-                  👑 FOUNDER
-                </span>
+                <p className="text-xs font-bold text-amber-900 mt-1">
+                  {ksatriaCode} · {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
+                </p>
               )}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
-              {lang === 'id' ? `Selamat Datang, ${citizenName}` : `Welcome, ${citizenName}`}
-            </h1>
-            {isFounder && (
-              <p className="text-xs font-bold text-amber-900 mt-1">
-                {ksatriaCode} · {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
-              </p>
-            )}
           </div>
 
           <div className="flex flex-wrap gap-2.5">

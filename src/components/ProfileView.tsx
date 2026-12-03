@@ -3,7 +3,9 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
+  CreditCard,
   Edit3,
   Eye,
   EyeOff,
@@ -17,13 +19,9 @@ import {
 } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
 import { AbhyudayanProfileForm } from './AbhyudayanProfileForm';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'AB';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
+import { KsatriaAvatar } from './KsatriaAvatar';
+import { KsatriaIdCardModal } from './KsatriaIdCardModal';
+import { ProfilePictureUploader } from './ProfilePictureUploader';
 
 export const ProfileView: React.FC = () => {
   const {
@@ -37,10 +35,13 @@ export const ProfileView: React.FC = () => {
     openSuperAppTab,
     lastToast,
     changeAccountPin,
+    updateProfileAvatar,
     setShowLogoutModal,
   } = useAbhyudaya();
 
   const [isEditing, setIsEditing] = useState<boolean>(!profile.isVerified);
+  const [showPhotoUploader, setShowPhotoUploader] = useState(false);
+  const [showIdCardModal, setShowIdCardModal] = useState(false);
   const [showChangePin, setShowChangePin] = useState(false);
   const [oldPin, setOldPin] = useState('');
   const [newPin, setNewPin] = useState('');
@@ -49,7 +50,6 @@ export const ProfileView: React.FC = () => {
   const [pinError, setPinError] = useState<string | null>(null);
 
   const displayName = profile.fullName || citizenName;
-  const initials = getInitials(displayName);
 
   const handleChangePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,10 +125,25 @@ export const ProfileView: React.FC = () => {
         <section className="bg-white border border-amber-300/90 rounded-2xl p-6 sm:p-7 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="flex items-center gap-4">
-              {/* Avatar Initials */}
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#FFD700] to-amber-400 border-2 border-amber-500 flex items-center justify-center font-display text-2xl sm:text-3xl font-extrabold text-slate-950 shrink-0">
-                {initials}
-              </div>
+              {/* Avatar Photo / Initials with quick camera toggle */}
+              <button
+                type="button"
+                onClick={() => setShowPhotoUploader((v) => !v)}
+                aria-label={lang === 'id' ? 'Ubah foto profil' : 'Change profile picture'}
+                className="relative group rounded-2xl shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"
+              >
+                <KsatriaAvatar
+                  src={profile.avatarDataUrl}
+                  name={displayName}
+                  sizeClass="w-16 h-16 sm:w-20 sm:h-20"
+                  textClass="text-2xl sm:text-3xl"
+                  roundedClass="rounded-2xl"
+                  borderClass="border-2 border-amber-500"
+                />
+                <span className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white border border-slate-300 shadow-sm flex items-center justify-center text-slate-800 group-hover:bg-[#FFD700] transition-colors">
+                  <Camera className="w-3.5 h-3.5" />
+                </span>
+              </button>
 
               <div className="space-y-1.5">
                 <p className="font-mono-tabular text-xs font-bold text-sky-800">{digitalSoulId}</p>
@@ -160,6 +175,36 @@ export const ProfileView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowIdCardModal(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+              >
+                <CreditCard className="w-4 h-4" />
+                <span>{lang === 'id' ? 'Kartu ID KSATRIA' : 'KSATRIA ID Card'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowPhotoUploader((v) => !v)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+              >
+                <Camera className="w-4 h-4" />
+                <span>
+                  {showPhotoUploader
+                    ? lang === 'id'
+                      ? 'Tutup Uploader'
+                      : 'Close Uploader'
+                    : profile.avatarDataUrl
+                    ? lang === 'id'
+                      ? 'Ganti Foto'
+                      : 'Change Photo'
+                    : lang === 'id'
+                    ? 'Upload Foto'
+                    : 'Upload Photo'}
+                </span>
+              </button>
+
               {!isEditing && (
                 <button
                   type="button"
@@ -180,6 +225,18 @@ export const ProfileView: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {showPhotoUploader && (
+            <div className="pt-1">
+              <ProfilePictureUploader
+                value={profile.avatarDataUrl}
+                displayName={displayName}
+                onChange={(nextDataUrl) => {
+                  updateProfileAvatar(nextDataUrl || null);
+                }}
+              />
+            </div>
+          )}
 
           {/* Verification Status Banner */}
           {profile.isVerified ? (
@@ -432,6 +489,11 @@ export const ProfileView: React.FC = () => {
           </div>
         )}
       </div>
+
+      <KsatriaIdCardModal
+        isOpen={showIdCardModal}
+        onClose={() => setShowIdCardModal(false)}
+      />
     </div>
   );
 };

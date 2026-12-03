@@ -12,13 +12,7 @@ import {
 import { useAbhyudaya } from '../context/AbhyudayaContext';
 import { MainView } from '../types/abhyudaya';
 import { AbhyudayaLogo } from './AbhyudayaLogo';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'AB';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[1][0]).toUpperCase();
-}
+import { KsatriaAvatar } from './KsatriaAvatar';
 
 export const TopBar: React.FC = () => {
   const {
@@ -67,7 +61,6 @@ export const TopBar: React.FC = () => {
   };
 
   const displayName = profile.fullName || citizenName;
-  const initials = getInitials(displayName);
 
   return (
     <header className="w-full bg-white border-b border-slate-200 z-40">
@@ -135,9 +128,13 @@ export const TopBar: React.FC = () => {
                 aria-haspopup="menu"
                 className="inline-flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100/70 text-slate-900 transition-colors cursor-pointer min-h-[44px]"
               >
-                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FFD700] to-amber-400 border border-amber-500 flex items-center justify-center font-display text-xs font-extrabold text-slate-950 shrink-0">
-                  {initials}
-                </span>
+                <KsatriaAvatar
+                  src={profile.avatarDataUrl}
+                  name={displayName}
+                  sizeClass="w-8 h-8"
+                  textClass="text-xs"
+                  roundedClass="rounded-lg"
+                />
                 <span className="text-left hidden sm:block">
                   <span className="flex items-center gap-1 text-xs font-extrabold text-slate-900 max-w-[140px] truncate leading-tight">
                     <span className="truncate">{citizenName}</span>
@@ -162,18 +159,27 @@ export const TopBar: React.FC = () => {
                   role="menu"
                   className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50"
                 >
-                  <div className="px-4 py-2.5 border-b border-slate-100 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-extrabold text-slate-900 truncate">{citizenName}</p>
-                      {isFounder && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFD700] text-slate-950 shadow-[0_0_10px_rgba(255,215,0,0.55)] shrink-0">
-                          👑 FOUNDER
-                        </span>
-                      )}
+                  <div className="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2.5">
+                    <KsatriaAvatar
+                      src={profile.avatarDataUrl}
+                      name={displayName}
+                      sizeClass="w-9 h-9"
+                      textClass="text-xs"
+                      roundedClass="rounded-lg"
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-extrabold text-slate-900 truncate">{citizenName}</p>
+                        {isFounder && (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFD700] text-slate-950 shadow-[0_0_10px_rgba(255,215,0,0.55)] shrink-0">
+                            👑 FOUNDER
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono-tabular text-[11px] font-semibold text-sky-800">
+                        {ksatriaCode} · <span className="text-amber-800 font-bold">{balanceAbh} ABH</span>
+                      </p>
                     </div>
-                    <p className="font-mono-tabular text-[11px] font-semibold text-sky-800">
-                      {ksatriaCode} · <span className="text-amber-800 font-bold">{balanceAbh} ABH</span>
-                    </p>
                   </div>
 
                   <button

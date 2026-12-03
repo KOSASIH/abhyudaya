@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Award, Coins, Sprout, Trophy, Users } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
+import { KsatriaAvatar } from './KsatriaAvatar';
 
 type LeaderboardCategory = 'ubi' | 'petani' | 'referral';
 
 export const LeaderboardView: React.FC = () => {
-  const { lang, leaderboard, openSuperAppTab } = useAbhyudaya();
+  const { lang, leaderboard, openSuperAppTab, profile } = useAbhyudaya();
   const [category, setCategory] = useState<LeaderboardCategory>('ubi');
 
   const sorted = [...leaderboard].sort((a, b) => {
@@ -103,9 +104,22 @@ export const LeaderboardView: React.FC = () => {
                     : 'bg-white border-slate-200'
                 }`}
               >
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-800 mx-auto">
-                  {isFirst ? <Trophy className="w-6 h-6" /> : <Award className="w-6 h-6" />}
-                </div>
+                {entry.isCurrentUser && profile.avatarDataUrl ? (
+                  <div className="flex justify-center">
+                    <KsatriaAvatar
+                      src={profile.avatarDataUrl}
+                      name={entry.name}
+                      sizeClass="w-14 h-14"
+                      textClass="text-lg"
+                      roundedClass="rounded-full"
+                      borderClass="border-2 border-amber-500"
+                    />
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-800 mx-auto">
+                    {isFirst ? <Trophy className="w-6 h-6" /> : <Award className="w-6 h-6" />}
+                  </div>
+                )}
                 <p className="font-mono-tabular text-xs font-extrabold text-amber-800">
                   JUARA #{actualPosition}
                 </p>
@@ -155,16 +169,29 @@ export const LeaderboardView: React.FC = () => {
                     #{idx + 1}
                   </td>
                   <td className="py-3.5 px-4">
-                    <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
-                      <span>{entry.name}</span>
-                      {entry.isFounder && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-950 bg-gradient-to-r from-[#FFD700] to-amber-300 border border-amber-500 shadow-[0_0_12px_rgba(255,215,0,0.55)]">
-                          👑 FOUNDER
-                        </span>
+                    <div className="flex items-center gap-3">
+                      {entry.isCurrentUser && profile.avatarDataUrl && (
+                        <KsatriaAvatar
+                          src={profile.avatarDataUrl}
+                          name={entry.name}
+                          sizeClass="w-9 h-9"
+                          textClass="text-xs"
+                          roundedClass="rounded-lg"
+                        />
                       )}
-                    </div>
-                    <div className="font-mono-tabular text-xs text-slate-500">
-                      {entry.digitalSoulId}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
+                          <span>{entry.name}</span>
+                          {entry.isFounder && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-950 bg-gradient-to-r from-[#FFD700] to-amber-300 border border-amber-500 shadow-[0_0_12px_rgba(255,215,0,0.55)]">
+                              👑 FOUNDER
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono-tabular text-xs text-slate-500">
+                          {entry.digitalSoulId}
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-xs text-slate-600 hidden sm:table-cell">

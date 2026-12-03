@@ -16,6 +16,7 @@ import {
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
 import { PinConfirmModal } from '../PinConfirmModal';
+import { KsatriaAvatar } from '../KsatriaAvatar';
 
 export const WalletTab: React.FC = () => {
   const {
@@ -92,27 +93,37 @@ export const WalletTab: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-6 bg-white border border-amber-300/90 rounded-2xl p-6 space-y-5">
           <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div className="space-y-1">
-              <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL WALLET</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
-                  {profile.fullName || citizenName}
-                </h2>
-                {isFounder && (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-xs font-extrabold text-slate-950 shadow-[0_0_16px_rgba(255,215,0,0.75)]">
-                    👑 FOUNDER
+            <div className="flex items-start gap-3.5 min-w-0">
+              <KsatriaAvatar
+                src={profile.avatarDataUrl}
+                name={profile.fullName || citizenName}
+                sizeClass="w-12 h-12 sm:w-14 sm:h-14"
+                textClass="text-lg"
+                roundedClass="rounded-xl"
+                borderClass="border-2 border-amber-400"
+              />
+              <div className="space-y-1 min-w-0">
+                <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL WALLET</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    {profile.fullName || citizenName}
+                  </h2>
+                  {isFounder && (
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-xs font-extrabold text-slate-950 shadow-[0_0_16px_rgba(255,215,0,0.75)]">
+                      👑 FOUNDER
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-mono-tabular font-bold text-slate-700">
+                    {ksatriaCode} · {digitalSoulId}
                   </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="font-mono-tabular font-bold text-slate-700">
-                  {ksatriaCode} · {digitalSoulId}
-                </span>
-                {isFounder && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-400 font-bold text-amber-950 shadow-[0_0_10px_rgba(255,215,0,0.35)]">
-                    {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
-                  </span>
-                )}
+                  {isFounder && (
+                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-400 font-bold text-amber-950 shadow-[0_0_10px_rgba(255,215,0,0.35)]">
+                      {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <ShieldCheck className="w-7 h-7 text-sky-700 shrink-0" />

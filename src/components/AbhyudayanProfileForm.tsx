@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
 import { KsatriaProfile } from '../types/abhyudaya';
+import { ProfilePictureUploader } from './ProfilePictureUploader';
 
 interface AbhyudayanProfileFormProps {
   submitLabel?: string;
@@ -55,6 +56,13 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [duplicateIdentifier, setDuplicateIdentifier] = useState<string | null>(null);
+
+  useEffect(() => {
+    setForm((prev) => ({
+      ...prev,
+      avatarDataUrl: profile.avatarDataUrl,
+    }));
+  }, [profile.avatarDataUrl]);
 
   const occupationChoices =
     profile.isFounder && !OCCUPATION_OPTIONS.includes('Founder ABHYUDAYA')
@@ -147,6 +155,12 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
           <User className="w-4 h-4 text-sky-700" />
           <span>A. {lang === 'id' ? 'DATA DIRI' : 'PERSONAL IDENTITY'}</span>
         </legend>
+
+        <ProfilePictureUploader
+          value={form.avatarDataUrl}
+          displayName={form.fullName || form.nickname || 'KSATRIA'}
+          onChange={(nextDataUrl) => updateField('avatarDataUrl', nextDataUrl)}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>

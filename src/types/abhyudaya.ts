@@ -53,6 +53,9 @@ export interface KsatriaProfile {
   // D. Keamanan
   transactionPin: string;
 
+  // Foto Profil
+  avatarDataUrl?: string;
+
   // Status Verifikasi & Founder
   isFounder?: boolean;
   isVerified: boolean;
