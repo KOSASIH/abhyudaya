@@ -30,6 +30,8 @@ export const SuperAppShell: React.FC = () => {
     activeTab,
     setActiveTab,
     digitalSoulId,
+    ksatriaCode,
+    isFounder,
     citizenName,
     profile,
     isLoggedIn,
@@ -62,14 +64,21 @@ export const SuperAppShell: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] pb-20 lg:pb-12">
-      {/* V2 ABHYUDAYAN Banner Strip */}
+      {/* V3 KSATRIA Banner Strip */}
       <div className="border-b border-amber-200/80 bg-gradient-to-r from-amber-50/80 via-white to-sky-50/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-mono-tabular font-bold text-sky-900">
-            ABHYUDAYA v2.0 · THE ABHYUDAYAN ERA · Web4 Eternal System
+            ABHYUDAYA v3.0 · THE KSATRIA ERA · Web4 Eternal System
           </span>
-          <span className="text-slate-700 font-medium">
-            {citizenName} · {digitalSoulId}
+          <span className="text-slate-700 font-medium inline-flex items-center gap-1.5">
+            {isFounder && (
+              <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 text-slate-950 font-extrabold text-[11px] shadow-[0_0_10px_rgba(255,215,0,0.6)]">
+                👑 FOUNDER
+              </span>
+            )}
+            <span>
+              {ksatriaCode} · {citizenName} · {digitalSoulId}
+            </span>
           </span>
         </div>
       </div>
@@ -79,7 +88,7 @@ export const SuperAppShell: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
             <span className="font-bold text-slate-900">
-              {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}:
+              {lang === 'id' ? 'Saldo KSATRIA' : 'KSATRIA Balance'}:
             </span>
             <span className="font-mono-tabular font-extrabold text-amber-800">
               {balanceAbh} ABH
@@ -107,7 +116,7 @@ export const SuperAppShell: React.FC = () => {
                   onClick={() => setShowJoinModal(true)}
                   className="px-3 py-1.5 text-xs font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-lg cursor-pointer"
                 >
-                  {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+                  {lang === 'id' ? 'Jadi KSATRIA - Gratis' : 'Become KSATRIA - Free'}
                 </button>
               </>
             ) : (

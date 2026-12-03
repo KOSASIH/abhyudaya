@@ -10,7 +10,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
-import { AbhyudayanProfile } from '../types/abhyudaya';
+import { KsatriaProfile } from '../types/abhyudaya';
 
 interface AbhyudayanProfileFormProps {
   submitLabel?: string;
@@ -30,7 +30,7 @@ const OCCUPATION_OPTIONS = [
 ];
 
 const ROLE_OPTIONS = [
-  'ABHYUDAYAN',
+  'KSATRIA',
   'Petani Subak Nusantara',
   'Pedagang Pasar',
   'Relawan Edukasi',
@@ -45,18 +45,28 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
   const { lang, profile, saveProfile, setShowCompleteProfileModal, setShowLoginModal } =
     useAbhyudaya();
 
-  const [form, setForm] = useState<AbhyudayanProfile>({
+  const [form, setForm] = useState<KsatriaProfile>({
     ...profile,
     gender: profile.gender || 'Pria',
     occupation: profile.occupation || 'Petani',
-    abhyudayanRole: profile.abhyudayanRole || 'ABHYUDAYAN',
+    ksatriaRole: profile.ksatriaRole || 'KSATRIA',
   });
   const [confirmPin, setConfirmPin] = useState<string>(profile.transactionPin || '');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [duplicateIdentifier, setDuplicateIdentifier] = useState<string | null>(null);
 
-  const updateField = <K extends keyof AbhyudayanProfile>(key: K, value: AbhyudayanProfile[K]) => {
+  const occupationChoices =
+    profile.isFounder && !OCCUPATION_OPTIONS.includes('Founder ABHYUDAYA')
+      ? ['Founder ABHYUDAYA', ...OCCUPATION_OPTIONS]
+      : OCCUPATION_OPTIONS;
+
+  const roleChoices =
+    profile.isFounder && !ROLE_OPTIONS.includes('FOUNDER - Pendiri ABHYUDAYA')
+      ? ['FOUNDER - Pendiri ABHYUDAYA', ...ROLE_OPTIONS]
+      : ROLE_OPTIONS;
+
+  const updateField = <K extends keyof KsatriaProfile>(key: K, value: KsatriaProfile[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errorMsg) setErrorMsg(null);
     if (duplicateIdentifier) setDuplicateIdentifier(null);
@@ -155,7 +165,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
 
           <div>
             <label className={labelCls}>
-              {lang === 'id' ? 'Nama Panggilan ABHYUDAYAN (Wajib)' : 'ABHYUDAYAN Nickname (Required)'} *
+              {lang === 'id' ? 'Nama Panggilan KSATRIA (Wajib)' : 'KSATRIA Nickname (Required)'} *
             </label>
             <input
               type="text"
@@ -329,7 +339,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
               onChange={(e) => updateField('occupation', e.target.value)}
               className={inputCls}
             >
-              {OCCUPATION_OPTIONS.map((opt) => (
+              {occupationChoices.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
                 </option>
@@ -340,11 +350,11 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
           <div>
             <label className={labelCls}>{lang === 'id' ? 'Peran di ABHYUDAYA' : 'Role in ABHYUDAYA'}</label>
             <select
-              value={form.abhyudayanRole}
-              onChange={(e) => updateField('abhyudayanRole', e.target.value)}
+              value={form.ksatriaRole}
+              onChange={(e) => updateField('ksatriaRole', e.target.value)}
               className={inputCls}
             >
-              {ROLE_OPTIONS.map((opt) => (
+              {roleChoices.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
                 </option>
@@ -463,8 +473,8 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       {/* 3. PRIVASI */}
       <p className="text-[11px] sm:text-xs text-slate-500 text-center leading-relaxed pt-1">
         {lang === 'id'
-          ? 'Data kamu hanya untuk verifikasi ABHYUDAYAN & pengiriman manfaat. Tidak dibagikan ke pihak lain tanpa izin. Tercatat aman di SCAN.'
-          : 'Your data is used strictly for ABHYUDAYAN verification and benefit delivery. Never shared without consent. Recorded safely on SCAN.'}
+          ? 'Data kamu hanya untuk verifikasi KSATRIA & pengiriman manfaat. Tidak dibagikan ke pihak lain tanpa izin. Tercatat aman di SCAN.'
+          : 'Your data is used strictly for KSATRIA verification and benefit delivery. Never shared without consent. Recorded safely on SCAN.'}
       </p>
     </form>
   );

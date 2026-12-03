@@ -42,6 +42,8 @@ export const HomeTab: React.FC = () => {
   const {
     lang,
     citizenName,
+    ksatriaCode,
+    isFounder,
     profile,
     balanceAbh,
     streakDays,
@@ -236,18 +238,30 @@ export const HomeTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Greeting Banner: Selamat Datang, ABHYUDAYAN #001 + Balance + Streak + Rank */}
+      {/* Greeting Banner: Selamat Datang, KSATRIA #001 + Balance + Streak + Rank */}
       <div className="bg-gradient-to-r from-amber-50 via-white to-sky-50 border border-amber-300/90 rounded-2xl p-6 space-y-5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-bold text-amber-800 tracking-wide">
-              {lang === 'id'
-                ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru.'
-                : 'Not Pioneers. We Are ABHYUDAYAN - Builders of a New Civilization.'}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold text-amber-800 tracking-wide">
+                {lang === 'id'
+                  ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
+                  : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
+              </p>
+              {isFounder && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950 shadow-[0_0_14px_rgba(255,215,0,0.65)]">
+                  👑 FOUNDER
+                </span>
+              )}
+            </div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
               {lang === 'id' ? `Selamat Datang, ${citizenName}` : `Welcome, ${citizenName}`}
             </h1>
+            {isFounder && (
+              <p className="text-xs font-bold text-amber-900 mt-1">
+                {ksatriaCode} · {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2.5">
@@ -301,7 +315,7 @@ export const HomeTab: React.FC = () => {
             </div>
             <div>
               <p className="text-xs font-semibold text-slate-500">
-                {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}
+                {lang === 'id' ? 'Saldo KSATRIA' : 'KSATRIA Balance'}
               </p>
               <p className="font-mono-tabular text-xl font-extrabold text-slate-900">{balanceAbh} ABH</p>
             </div>
@@ -329,7 +343,7 @@ export const HomeTab: React.FC = () => {
               <p className="text-xs font-semibold text-slate-500">
                 {lang === 'id' ? 'Peringkat Dunia' : 'Global Rank'}
               </p>
-              <p className="font-display text-lg font-extrabold text-sky-900">#1 Top ABHYUDAYAN</p>
+              <p className="font-display text-lg font-extrabold text-sky-900">#1 Top KSATRIA</p>
             </div>
           </div>
         </div>
@@ -345,7 +359,7 @@ export const HomeTab: React.FC = () => {
             {prosperousHumans.toLocaleString('id-ID')}
           </p>
           <p className="text-xs text-sky-700 mt-1">
-            {lang === 'id' ? 'Warga ABHYUDAYAN terhubung' : 'Connected ABHYUDAYAN citizens'}
+            {lang === 'id' ? 'Warga KSATRIA terhubung' : 'Connected KSATRIA citizens'}
           </p>
         </div>
 

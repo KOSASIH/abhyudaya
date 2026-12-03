@@ -162,8 +162,8 @@ export const TOKENOMICS_ALLOCATIONS = [
     color: '#0284C7',
     labelId: 'UBI Warga Dunia (Gaji Hidup Dasar Harian)',
     labelEn: 'Global Citizen UBI (Daily Living Income)',
-    noteId: 'Dibagikan merata untuk memastikan tidak ada ABHYUDAYAN yang hidup di bawah garis martabat.',
-    noteEn: 'Distributed fairly so no ABHYUDAYAN lives below dignity.',
+    noteId: 'Dibagikan merata untuk memastikan tidak ada KSATRIA yang hidup di bawah garis martabat.',
+    noteEn: 'Distributed fairly so no KSATRIA lives below dignity.',
   },
   {
     id: 'reserve',
@@ -223,18 +223,18 @@ export const WHITEPAPER_CHAPTERS = [
     titleId: 'ABSTRAK',
     titleEn: 'ABSTRACT',
     bodyId:
-      'Dunia modern menghadapi ironi mendalam: teknologi melesat cepat, namun kemiskinan, kelaparan, korupsi anggaran publik, dan konflik akibat perebutan uang tetap merenggut masa depan jutaan manusia. Sistem ekonomi konvensional memusatkan keuntungan pada perantara dan rentan terhadap inflasi yang menggerus daya beli rakyat kecil. ABHYUDAYA SABHYATA hadir sebagai peradaban digital Web4 yang digerakkan oleh para ABHYUDAYAN—pembangun peradaban baru—menyatukan kecerdasan otonom delapan lapis, mata uang ABH yang dijamin aset fisik nyata, serta buku besar transparan anti-korupsi. Melalui pembagian nilai yang adil—99% untuk kesejahteraan seluruh warga dan 1% Genesis Fee pemeliharaan sistem—ABHYUDAYA menata perekonomian bumi agar makmur, damai, dan lestari.',
+      'Dunia modern menghadapi ironi mendalam: teknologi melesat cepat, namun kemiskinan, kelaparan, korupsi anggaran publik, dan konflik akibat perebutan uang tetap merenggut masa depan jutaan manusia. Sistem ekonomi konvensional memusatkan keuntungan pada perantara dan rentan terhadap inflasi yang menggerus daya beli rakyat kecil. ABHYUDAYA SABHYATA hadir sebagai peradaban digital Web4 yang digerakkan oleh para KSATRIA—pembangun peradaban baru—menyatukan kecerdasan otonom delapan lapis, mata uang ABH yang dijamin aset fisik nyata, serta buku besar transparan anti-korupsi. Melalui pembagian nilai yang adil—99% untuk kesejahteraan seluruh warga dan 1% Genesis Fee pemeliharaan sistem—ABHYUDAYA menata perekonomian bumi agar makmur, damai, dan lestari.',
     bodyEn:
-      'Modern civilization faces a stark paradox: rapid technological leaps coexist with persistent poverty, hunger, public corruption, and monetary conflict. Legacy economic architectures concentrate surplus in middlemen and erode citizen savings through unchecked inflation. ABHYUDAYA SABHYATA introduces a living Web4 civilization led by ABHYUDAYAN builders—uniting eight coordinated intelligence layers, real-asset-backed ABH currency, and a corruption-proof public ledger. With 99% flowing directly to citizen prosperity and 1% allocated to system stewardship, ABHYUDAYA establishes an abundant, peaceful global economy.',
+      'Modern civilization faces a stark paradox: rapid technological leaps coexist with persistent poverty, hunger, public corruption, and monetary conflict. Legacy economic architectures concentrate surplus in middlemen and erode citizen savings through unchecked inflation. ABHYUDAYA SABHYATA introduces a living Web4 civilization led by KSATRIA builders—uniting eight coordinated intelligence layers, real-asset-backed ABH currency, and a corruption-proof public ledger. With 99% flowing directly to citizen prosperity and 1% allocated to system stewardship, ABHYUDAYA establishes an abundant, peaceful global economy.',
   },
   {
     num: 'BAB 2',
     titleId: 'VISI & MISI',
     titleEn: 'VISION & MISSION',
     bodyId:
-      'Visi ABHYUDAYA adalah mewujudkan peradaban yang makmur, sejahtera, damai, dan sentosa untuk semua makhluk hidup hingga miliaran tahun ke depan. Untuk mencapai visi tersebut, ABHYUDAYA menjalankan tiga misi utama yang terukur dan terbuka bagi publik. Pertama, menyediakan penghasilan dasar harian (UBI) yang bermartabat bagi setiap ABHYUDAYAN di bumi. Kedua, menghapus korupsi secara struktural melalui pencatatan permanen di blockchain publik yang tidak dapat dimanipulasi. Ketiga, membangun sistem yang hidup mandiri sehingga terus merawat bumi dan peradaban lintas generasi.',
+      'Visi ABHYUDAYA adalah mewujudkan peradaban yang makmur, sejahtera, damai, dan sentosa untuk semua makhluk hidup hingga miliaran tahun ke depan. Untuk mencapai visi tersebut, ABHYUDAYA menjalankan tiga misi utama yang terukur dan terbuka bagi publik. Pertama, menyediakan penghasilan dasar harian (UBI) yang bermartabat bagi setiap KSATRIA di bumi. Kedua, menghapus korupsi secara struktural melalui pencatatan permanen di blockchain publik yang tidak dapat dimanipulasi. Ketiga, membangun sistem yang hidup mandiri sehingga terus merawat bumi dan peradaban lintas generasi.',
     bodyEn:
-      'ABHYUDAYA envisions a prosperous, peaceful, and harmonious civilization for all living beings enduring billions of years. To realize this vision, three measurable public missions guide the architecture. First, provide dignified daily Universal Basic Income for every ABHYUDAYAN on Earth. Second, eliminate corruption structurally via permanent, tamper-proof public blockchain auditing. Third, build an autonomous living system that continuously safeguards Earth and future civilizations.',
+      'ABHYUDAYA envisions a prosperous, peaceful, and harmonious civilization for all living beings enduring billions of years. To realize this vision, three measurable public missions guide the architecture. First, provide dignified daily Universal Basic Income for every KSATRIA on Earth. Second, eliminate corruption structurally via permanent, tamper-proof public blockchain auditing. Third, build an autonomous living system that continuously safeguards Earth and future civilizations.',
   },
   {
     num: 'BAB 3',
@@ -259,9 +259,9 @@ export const WHITEPAPER_CHAPTERS = [
     titleId: 'TEKNOLOGI WEB4 & DIGITAL SOUL',
     titleEn: 'WEB4 TECHNOLOGY & DIGITAL SOUL',
     bodyId:
-      'Jika Web1 hanya untuk membaca, Web2 untuk membaca dan menulis, serta Web3 untuk memiliki aset digital, maka Web4 adalah internet yang hidup sendiri dan berkesadaran. Dalam Web4 ABHYUDAYA, platform tidak lagi pasif menunggu klik, melainkan aktif membantu setiap ABHYUDAYAN berdagang, belajar, menjaga kesehatan, dan mencegah krisis. Setiap ABHYUDAYAN memiliki Digital Soul (seperti DS-ABHYUDAYAN-001), yaitu identitas digital abadi yang menyimpan saldo ABH, streak UBI, reputasi jujur, ijazah pendidikan, dan rekam medis secara aman. Digital Soul tidak dapat dicuri, dijual, atau dihapus oleh pihak mana pun.',
+      'Jika Web1 hanya untuk membaca, Web2 untuk membaca dan menulis, serta Web3 untuk memiliki aset digital, maka Web4 adalah internet yang hidup sendiri dan berkesadaran. Dalam Web4 ABHYUDAYA, platform tidak lagi pasif menunggu klik, melainkan aktif membantu setiap KSATRIA berdagang, belajar, menjaga kesehatan, dan mencegah krisis. Setiap KSATRIA memiliki Digital Soul (seperti DS-KSATRIA-001), yaitu identitas digital abadi yang menyimpan saldo ABH, streak UBI, reputasi jujur, ijazah pendidikan, dan rekam medis secara aman. Digital Soul tidak dapat dicuri, dijual, atau dihapus oleh pihak mana pun.',
     bodyEn:
-      'Where Web1 enabled reading, Web2 added writing, and Web3 introduced asset ownership, Web4 ushers in a living, self-directed internet. Inside ABHYUDAYA Web4, interfaces actively assist every ABHYUDAYAN in fair trade, learning, healthcare, and crisis prevention. Every ABHYUDAYAN receives a Digital Soul (such as DS-ABHYUDAYAN-001)—an indelible digital identity securing ABH holdings, UBI streaks, verified reputation, diplomas, and health records. A Digital Soul can never be stolen, sold, or erased.',
+      'Where Web1 enabled reading, Web2 added writing, and Web3 introduced asset ownership, Web4 ushers in a living, self-directed internet. Inside ABHYUDAYA Web4, interfaces actively assist every KSATRIA in fair trade, learning, healthcare, and crisis prevention. Every KSATRIA receives a Digital Soul (such as DS-KSATRIA-001)—an indelible digital identity securing ABH holdings, UBI streaks, verified reputation, diplomas, and health records. A Digital Soul can never be stolen, sold, or erased.',
   },
   {
     num: 'BAB 6',
@@ -286,27 +286,27 @@ export const WHITEPAPER_CHAPTERS = [
     titleId: 'GOVERNANCE & KEADILAN SUARA',
     titleEn: 'GOVERNANCE & VOTING INTEGRITY',
     bodyId:
-      'Tata kelola ABHYUDAYA menganut prinsip satu manusia satu suara melalui modul ABHYUDAYA GOVERNANCE yang terhubung langsung ke Digital Soul. Para ABHYUDAYAN dapat menentukan prioritas pembangunan jalan desa, jaringan irigasi pertanian, pengentasan kemiskinan antarwilayah, dan program pemulihan alam secara demokratis. Founder memiliki hak veto abadi yang dibatasi secara ketat hanya untuk mencegah penyalahgunaan sistem menjadi jahat, dan sama sekali tidak dapat digunakan untuk mengambil atau memindahkan dana warga. Seluruh hasil pemungutan suara dan pelaksanaannya tercatat permanen di ABHYUDAYA CHAIN.',
+      'Tata kelola ABHYUDAYA menganut prinsip satu manusia satu suara melalui modul ABHYUDAYA GOVERNANCE yang terhubung langsung ke Digital Soul. Para KSATRIA dapat menentukan prioritas pembangunan jalan desa, jaringan irigasi pertanian, pengentasan kemiskinan antarwilayah, dan program pemulihan alam secara demokratis. Founder memiliki hak veto abadi yang dibatasi secara ketat hanya untuk mencegah penyalahgunaan sistem menjadi jahat, dan sama sekali tidak dapat digunakan untuk mengambil atau memindahkan dana warga. Seluruh hasil pemungutan suara dan pelaksanaannya tercatat permanen di ABHYUDAYA CHAIN.',
     bodyEn:
-      'ABHYUDAYA governance upholds one-human-one-vote democracy through ABHYUDAYA GOVERNANCE anchored to each Digital Soul. ABHYUDAYAN citizens vote directly on village road infrastructure, irrigation, regional poverty eradication, and ecological restoration priorities. The Founder retains an eternal veto strictly scoped to prevent malicious system drift and mathematically incapable of touching citizen funds. Every ballot and execution outcome is immutably published on ABHYUDAYA CHAIN.',
+      'ABHYUDAYA governance upholds one-human-one-vote democracy through ABHYUDAYA GOVERNANCE anchored to each Digital Soul. KSATRIA citizens vote directly on village road infrastructure, irrigation, regional poverty eradication, and ecological restoration priorities. The Founder retains an eternal veto strictly scoped to prevent malicious system drift and mathematically incapable of touching citizen funds. Every ballot and execution outcome is immutably published on ABHYUDAYA CHAIN.',
   },
   {
     num: 'BAB 9',
     titleId: 'ROADMAP MILIARAN TAHUN',
     titleEn: 'BILLION-YEAR ROADMAP',
     bodyId:
-      'Pembangunan dijalankan bertahap melalui empat fase terukur mulai tahun 2026 hingga skala kosmik. Fase 1 Genesis (2026–2030) berfokus pada pembuktian di satu negara percontohan dengan target satu juta ABHYUDAYAN aktif dan nol kebocoran anggaran. Fase 2 Ekspansi (2030–2040) memperluas koridor pangan dan ekonomi adil ke 100 negara serta satu miliar pengguna. Fase 3 Global (2040–2070) menyatukan 8 miliar manusia menuju kemiskinan 0%, sebelum memasuki Fase 4 Eternal (2070–Miliaran Tahun) saat sistem beroperasi mandiri lintas planet.',
+      'Pembangunan dijalankan bertahap melalui empat fase terukur mulai tahun 2026 hingga skala kosmik. Fase 1 Genesis (2026–2030) berfokus pada pembuktian di satu negara percontohan dengan target satu juta KSATRIA aktif dan nol kebocoran anggaran. Fase 2 Ekspansi (2030–2040) memperluas koridor pangan dan ekonomi adil ke 100 negara serta satu miliar pengguna. Fase 3 Global (2040–2070) menyatukan 8 miliar manusia menuju kemiskinan 0%, sebelum memasuki Fase 4 Eternal (2070–Miliaran Tahun) saat sistem beroperasi mandiri lintas planet.',
     bodyEn:
-      'Deployment follows four measurable phases from 2026 to cosmic permanence. Phase 1 Genesis (2026–2030) proves the architecture in 1 pilot nation reaching 1 million active ABHYUDAYAN citizens with zero budget leakage. Phase 2 Expansion (2030–2040) scales across 100 nations and 1 billion users. Phase 3 Global (2040–2070) unites 8 billion humans at 0% poverty, leading into Phase 4 Eternal (2070–Billions of Years) with fully autonomous interplanetary operation.',
+      'Deployment follows four measurable phases from 2026 to cosmic permanence. Phase 1 Genesis (2026–2030) proves the architecture in 1 pilot nation reaching 1 million active KSATRIA citizens with zero budget leakage. Phase 2 Expansion (2030–2040) scales across 100 nations and 1 billion users. Phase 3 Global (2040–2070) unites 8 billion humans at 0% poverty, leading into Phase 4 Eternal (2070–Billions of Years) with fully autonomous interplanetary operation.',
   },
   {
     num: 'BAB 10',
     titleId: 'PENUTUP & AJAKAN BERSAMA',
     titleEn: 'CONCLUSION & OPEN CALL',
     bodyId:
-      'ABHYUDAYA membuka pintu seluas-luasnya bagi pengembang perangkat lunak, petani, guru, dokter, peneliti, dan seluruh manusia untuk bergabung menjadi ABHYUDAYAN—pembangun peradaban baru. Versi v2.0 ini membuktikan bahwa teknologi canggih dapat berjalan berdampingan dengan welas asih, kejujuran mutlak, dan keberlimpahan bagi semua pihak. Tidak ada satu manusia pun yang perlu tertinggal ketika sistem dirancang untuk melayani kehidupan. Peradaban tidak dibangun oleh 1 orang, tapi oleh semua orang; ABHYUDAYA adalah milik semua makhluk.',
+      'ABHYUDAYA membuka pintu seluas-luasnya bagi pengembang perangkat lunak, petani, guru, dokter, peneliti, dan seluruh manusia untuk bergabung menjadi KSATRIA—pembangun peradaban baru. Versi v3.0 ini membuktikan bahwa teknologi canggih dapat berjalan berdampingan dengan welas asih, kejujuran mutlak, dan keberlimpahan bagi semua pihak. Tidak ada satu manusia pun yang perlu tertinggal ketika sistem dirancang untuk melayani kehidupan. Peradaban tidak dibangun oleh 1 orang, tapi oleh semua orang; ABHYUDAYA adalah milik semua makhluk.',
     bodyEn:
-      'ABHYUDAYA warmly invites software engineers, farmers, teachers, doctors, researchers, and citizens everywhere to become ABHYUDAYAN builders of a new civilization. Version 2.0 demonstrates that frontier technology thrives alongside compassion, total transparency, and universal abundance. No human needs to be left behind when systems are built to serve life itself. A civilization is not built by one person, but by everyone—ABHYUDAYA belongs to all living beings.',
+      'ABHYUDAYA warmly invites software engineers, farmers, teachers, doctors, researchers, and citizens everywhere to become KSATRIA builders of a new civilization. Version 3.0 demonstrates that frontier technology thrives alongside compassion, total transparency, and universal abundance. No human needs to be left behind when systems are built to serve life itself. A civilization is not built by one person, but by everyone—ABHYUDAYA belongs to all living beings.',
   },
 ];
 
@@ -362,43 +362,43 @@ export const ROADMAP_PHASES = [
   {
     phase: 'Fase 1 · Genesis',
     years: '2026 – 2030',
-    titleId: 'Bukti di 1 Negara · 1 Juta ABHYUDAYAN',
-    titleEn: 'Proof in 1 Nation · 1 Million ABHYUDAYAN',
+    titleId: 'Bukti di 1 Negara · 1 Juta KSATRIA',
+    titleEn: 'Proof in 1 Nation · 1 Million KSATRIA',
     summaryId:
-      'Pembuktian penuh ABHYUDAYA di 1 negara percontohan dengan 1 juta ABHYUDAYAN aktif, sistem anti-korupsi publik, dan Toko Petani bebas tengkulak.',
+      'Pembuktian penuh ABHYUDAYA di 1 negara percontohan dengan 1 juta KSATRIA aktif, sistem anti-korupsi publik, dan Toko Petani bebas tengkulak.',
     summaryEn:
-      'Full proof of ABHYUDAYA in 1 pilot nation reaching 1 million active ABHYUDAYAN citizens, public anti-corruption ledger, and direct Farmers Market.',
+      'Full proof of ABHYUDAYA in 1 pilot nation reaching 1 million active KSATRIA citizens, public anti-corruption ledger, and direct Farmers Market.',
     milestonesId: [
-      '1.000.000 Digital Soul ABHYUDAYAN terverifikasi publik',
+      '1.000.000 Digital Soul KSATRIA terverifikasi publik',
       '0% korupsi pada anggaran yang tercatat di ABHYUDAYA SCAN',
       'UBI harian +1 ABH, Streak 7 hari & QR Bayar langsung ke petani',
-      'Dokter AI & kelas gratis dengan sertifikat ABHYUDAYAN aktif',
+      'Dokter AI & kelas gratis dengan sertifikat KSATRIA aktif',
     ],
     milestonesEn: [
-      '1,000,000 publicly verified ABHYUDAYAN Digital Souls',
+      '1,000,000 publicly verified KSATRIA Digital Souls',
       '0% leakage on budgets tracked via ABHYUDAYA SCAN',
       'Daily +1 ABH UBI, 7-day Streak & direct Farmer QR Pay live',
-      'AI Doctor & free classes with ABHYUDAYAN certificates active',
+      'AI Doctor & free classes with KSATRIA certificates active',
     ],
   },
   {
     phase: 'Fase 2 · Ekspansi',
     years: '2030 – 2040',
-    titleId: '100 Negara · 1 Miliar ABHYUDAYAN',
-    titleEn: '100 Nations · 1 Billion ABHYUDAYAN',
+    titleId: '100 Negara · 1 Miliar KSATRIA',
+    titleEn: '100 Nations · 1 Billion KSATRIA',
     summaryId:
-      'Ekspansi lintas benua menghubungkan 100 negara dan 1 miliar ABHYUDAYAN dalam jaringan lumbung pangan serta energi bersih berbasis nilai nyata ABH.',
+      'Ekspansi lintas benua menghubungkan 100 negara dan 1 miliar KSATRIA dalam jaringan lumbung pangan serta energi bersih berbasis nilai nyata ABH.',
     summaryEn:
-      'Continental expansion uniting 100 nations and 1 billion ABHYUDAYAN citizens across shared food and clean energy reserves pegged to ABH.',
+      'Continental expansion uniting 100 nations and 1 billion KSATRIA citizens across shared food and clean energy reserves pegged to ABH.',
     milestonesId: [
       '100 negara terhubung ke lumbung pangan OI Lapis 4',
-      '1.000.000.000 Digital Soul ABHYUDAYAN aktif',
+      '1.000.000.000 Digital Soul KSATRIA aktif',
       'Perdagangan lintas negara 0% perantara & 7.000 bahasa',
       '500.000+ node abadi beroperasi di darat, laut, dan orbit',
     ],
     milestonesEn: [
       '100 nations linked to Layer 4 OI food corridors',
-      '1,000,000,000 active ABHYUDAYAN Digital Souls',
+      '1,000,000,000 active KSATRIA Digital Souls',
       'Zero-middleman cross-border trade across 7,000 languages',
       '500,000+ eternal nodes active across land, sea, and orbit',
     ],
@@ -406,20 +406,20 @@ export const ROADMAP_PHASES = [
   {
     phase: 'Fase 3 · Global',
     years: '2040 – 2070',
-    titleId: 'Seluruh Dunia · 8 Miliar ABHYUDAYAN · Kemiskinan 0%',
-    titleEn: 'Worldwide · 8 Billion ABHYUDAYAN · 0% Poverty',
+    titleId: 'Seluruh Dunia · 8 Miliar KSATRIA · Kemiskinan 0%',
+    titleEn: 'Worldwide · 8 Billion KSATRIA · 0% Poverty',
     summaryId:
-      'Seluruh 8 miliar manusia menjadi ABHYUDAYAN yang menikmati UBI harian, pendidikan gratis TK–S3, kesehatan gratis, dan tata kelola 1 manusia 1 suara.',
+      'Seluruh 8 miliar manusia menjadi KSATRIA yang menikmati UBI harian, pendidikan gratis TK–S3, kesehatan gratis, dan tata kelola 1 manusia 1 suara.',
     summaryEn:
-      'All 8 billion humans join as ABHYUDAYAN enjoying daily UBI, free TK–PhD schooling, free healthcare, and 1-person-1-vote governance.',
+      'All 8 billion humans join as KSATRIA enjoying daily UBI, free TK–PhD schooling, free healthcare, and 1-person-1-vote governance.',
     milestonesId: [
-      '8.000.000.000 ABHYUDAYAN & 8 miliar ABH beredar seimbang',
+      '8.000.000.000 KSATRIA & 8 miliar ABH beredar seimbang',
       'Tingkat kemiskinan dan kelaparan ekstrem dunia mencapai 0%',
       '1.000.000+ node terdesentralisasi aktif penuh',
       'Seluruh anggaran publik dunia transparan di ABHYUDAYA SCAN',
     ],
     milestonesEn: [
-      '8,000,000,000 ABHYUDAYAN & balanced 8B ABH circulation',
+      '8,000,000,000 KSATRIA & balanced 8B ABH circulation',
       'Global extreme poverty and hunger reduced to 0%',
       '1,000,000+ decentralized nodes fully operational',
       'Global public budgets transparently audited on ABHYUDAYA SCAN',
@@ -509,8 +509,8 @@ export const INITIAL_MARKET_PRODUCTS: MarketProduct[] = [
 export const INITIAL_EDU_COURSES: EduCourse[] = [
   {
     id: 'edu-ai',
-    titleId: 'AI Dasar untuk ABHYUDAYAN',
-    titleEn: 'AI Foundations for ABHYUDAYAN',
+    titleId: 'AI Dasar untuk KSATRIA',
+    titleEn: 'AI Foundations for KSATRIA',
     level: 'Gratis · +2 ABH + Sertifikat',
     languageLabel: 'Indonesia + English + 7.000 Bahasa',
     durationId: '10 Menit + Kuis 3 Soal',
@@ -623,9 +623,9 @@ export const INITIAL_EDU_COURSES: EduCourse[] = [
     durationEn: '10 Min + 3-Question Quiz',
     instructorLayer: 'Lapis 1 AI + Lapis 4 OI',
     summaryId:
-      'Belajar percakapan Bahasa Inggris sehari-hari untuk berdagang langsung di Toko Petani global, menyapa ABHYUDAYAN dari negara lain, dan memperkenalkan hasil bumi Indonesia ke dunia.',
+      'Belajar percakapan Bahasa Inggris sehari-hari untuk berdagang langsung di Toko Petani global, menyapa KSATRIA dari negara lain, dan memperkenalkan hasil bumi Indonesia ke dunia.',
     summaryEn:
-      'Practice everyday English for direct global Toko Petani trade, welcoming fellow ABHYUDAYAN citizens abroad, and sharing Indonesian harvests globally.',
+      'Practice everyday English for direct global Toko Petani trade, welcoming fellow KSATRIA citizens abroad, and sharing Indonesian harvests globally.',
     quiz: [
       {
         questionId: '1. Kalimat mana yang tepat untuk menyapa pembeli internasional?',
@@ -658,8 +658,8 @@ export const INITIAL_EDU_COURSES: EduCourse[] = [
         correctIndex: 0,
       },
       {
-        questionId: '3. Apa arti dari sebutan ABHYUDAYAN?',
-        questionEn: '3. What does ABHYUDAYAN signify?',
+        questionId: '3. Apa arti dari sebutan KSATRIA?',
+        questionEn: '3. What does KSATRIA signify?',
         optionsId: [
           'Pembangun peradaban baru yang makmur, damai, dan sentosa',
           'Akun berbayar khusus elit',
@@ -684,9 +684,9 @@ export const INITIAL_PROPOSALS: GovernanceProposal[] = [
     region: 'Voting Prioritas Desa · Aktif',
     budgetAbh: 1000,
     descriptionId:
-      'Suara langsung para ABHYUDAYAN menentukan alokasi 1000 ABH berikutnya antara perbaikan jalan angkut hasil panen desa atau pembangunan saluran irigasi sawah surya.',
+      'Suara langsung para KSATRIA menentukan alokasi 1000 ABH berikutnya antara perbaikan jalan angkut hasil panen desa atau pembangunan saluran irigasi sawah surya.',
     descriptionEn:
-      'Direct ABHYUDAYAN citizen ballots decide the next 1000 ABH allocation between village harvest roads or solar rice irrigation channels.',
+      'Direct KSATRIA citizen ballots decide the next 1000 ABH allocation between village harvest roads or solar rice irrigation channels.',
     mode: 'multi',
     options: [
       { id: 'jalan_desa', labelId: 'Jalan Desa', labelEn: 'Village Roads', votes: 614 },
@@ -694,8 +694,8 @@ export const INITIAL_PROPOSALS: GovernanceProposal[] = [
     ],
     votesYes: 0,
     votesNo: 0,
-    executedStatusId: 'Voting Live · 1 ABHYUDAYAN = 1 Suara',
-    executedStatusEn: 'Live Vote · 1 ABHYUDAYAN = 1 Vote',
+    executedStatusId: 'Voting Live · 1 KSATRIA = 1 Suara',
+    executedStatusEn: 'Live Vote · 1 KSATRIA = 1 Vote',
   },
   {
     id: 'prop-poverty-priority',
@@ -704,9 +704,9 @@ export const INITIAL_PROPOSALS: GovernanceProposal[] = [
     region: 'Voting Global Prioritas',
     budgetAbh: 50000000,
     descriptionId:
-      'Setiap Digital Soul ABHYUDAYAN hanya memiliki 1 suara. Wilayah dengan suara terbanyak menerima aktivasi awal lumbung pangan OI Lapis 4 dan sekolah gratis terlebih dahulu.',
+      'Setiap Digital Soul KSATRIA hanya memiliki 1 suara. Wilayah dengan suara terbanyak menerima aktivasi awal lumbung pangan OI Lapis 4 dan sekolah gratis terlebih dahulu.',
     descriptionEn:
-      'Each ABHYUDAYAN Digital Soul holds 1 immutable vote. The leading region receives immediate Layer 4 OI granary activation and free schools.',
+      'Each KSATRIA Digital Soul holds 1 immutable vote. The leading region receives immediate Layer 4 OI granary activation and free schools.',
     mode: 'multi',
     options: [
       { id: 'indonesia', labelId: 'Indonesia', labelEn: 'Indonesia', votes: 542180 },
@@ -732,10 +732,10 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000006,
     timestamp: 'Baru saja',
     category: 'market',
-    tags: ['abhyudayan', 'petani'],
+    tags: ['ksatria', 'petani'],
     titleId: 'Beli Beras ke Kelompok Tani Subak Nusantara -2 ABH',
     titleEn: 'Buy Rice from Kelompok Tani Subak Nusantara -2 ABH',
-    from: 'ABHYUDAYAN #001',
+    from: 'KSATRIA #001 - KOSASIH',
     to: 'Kelompok Tani Subak Nusantara',
     amountAbh: 2,
     signedLabel: '-2 ABH',
@@ -743,7 +743,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     genesisFeeAbh: 0.02,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Toko Petani',
+    verifiedByLayer: 'Terverifikasi KSATRIA · Toko Petani',
   },
   {
     id: 'tx-seed-005',
@@ -752,10 +752,10 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000005,
     timestamp: '2 menit lalu',
     category: 'market',
-    tags: ['abhyudayan', 'petani'],
+    tags: ['ksatria', 'petani'],
     titleId: 'Beli Beras ke Kelompok Tani Subak Nusantara -2 ABH',
     titleEn: 'Buy Rice from Kelompok Tani Subak Nusantara -2 ABH',
-    from: 'ABHYUDAYAN #002',
+    from: 'KSATRIA #002',
     to: 'Kelompok Tani Subak Nusantara',
     amountAbh: 2,
     signedLabel: '-2 ABH',
@@ -763,7 +763,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     genesisFeeAbh: 0.02,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Toko Petani',
+    verifiedByLayer: 'Terverifikasi KSATRIA · Toko Petani',
   },
   {
     id: 'tx-seed-004',
@@ -772,18 +772,18 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000004,
     timestamp: '5 menit lalu',
     category: 'wallet',
-    tags: ['abhyudayan', 'ubi'],
+    tags: ['ksatria', 'ubi'],
     titleId: 'UBI Harian +1 ABH',
     titleEn: 'Daily UBI +1 ABH',
     from: 'Kolam UBI 40% Dunia',
-    to: 'ABHYUDAYAN #001',
+    to: 'KSATRIA #001 - KOSASIH',
     amountAbh: 1,
     signedLabel: '+1 ABH',
     citizenShareAbh: 0.99,
     genesisFeeAbh: 0.01,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Autonomous SI Lapis 6',
+    verifiedByLayer: 'Terverifikasi KSATRIA · Autonomous SI Lapis 6',
   },
   {
     id: 'tx-seed-003',
@@ -792,7 +792,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000003,
     timestamp: '10 menit lalu',
     category: 'public',
-    tags: ['abhyudayan'],
+    tags: ['ksatria'],
     titleId: 'Audit Publik Dana Sekolah & Kesehatan Gratis (0% Korupsi)',
     titleEn: 'Public Audit — Free School & Healthcare Fund (0% Corruption)',
     from: 'Dana Pendidikan & Kesehatan 15%',
@@ -803,7 +803,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     genesisFeeAbh: 2500,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · AOI Lapis 8',
+    verifiedByLayer: 'Terverifikasi KSATRIA · AOI Lapis 8',
   },
   {
     id: 'tx-seed-002',
@@ -812,10 +812,10 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000002,
     timestamp: '18 menit lalu',
     category: 'market',
-    tags: ['abhyudayan', 'petani'],
+    tags: ['ksatria', 'petani'],
     titleId: 'Beli Kopi Luragung ke Petani Kuningan -1 ABH',
     titleEn: 'Buy Luragung Coffee from Kuningan Growers -1 ABH',
-    from: 'ABHYUDAYAN #001',
+    from: 'KSATRIA #001 - KOSASIH',
     to: 'Petani Kopi Luragung Kuningan',
     amountAbh: 1,
     signedLabel: '-1 ABH',
@@ -823,7 +823,7 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     genesisFeeAbh: 0.01,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Toko Petani',
+    verifiedByLayer: 'Terverifikasi KSATRIA · Toko Petani',
   },
   {
     id: 'tx-seed-001',
@@ -832,37 +832,38 @@ export const INITIAL_SCAN_TRANSACTIONS: ScanTransaction[] = [
     blockNumber: 1000001,
     timestamp: '25 menit lalu',
     category: 'wallet',
-    tags: ['abhyudayan', 'ubi'],
-    titleId: 'Aktivasi Awal ABHYUDAYAN #001 +100 ABH',
-    titleEn: 'Initial Activation ABHYUDAYAN #001 +100 ABH',
+    tags: ['ksatria', 'ubi'],
+    titleId: 'Aktivasi Awal KSATRIA #001 - KOSASIH +100 ABH',
+    titleEn: 'Initial Activation KSATRIA #001 - KOSASIH +100 ABH',
     from: 'Kolam Genesis Peradaban',
-    to: 'ABHYUDAYAN #001',
+    to: 'KSATRIA #001 - KOSASIH',
     amountAbh: 100,
     signedLabel: '+100 ABH',
     citizenShareAbh: 99,
     genesisFeeAbh: 1,
     feeAbh: 0,
     storageProof: 'Quantum + Photonic + DNA',
-    verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Digital Soul',
+    verifiedByLayer: 'Terverifikasi KSATRIA · Digital Soul',
   },
 ];
 
 export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   {
     rank: 1,
-    name: 'ABHYUDAYAN #001',
-    digitalSoulId: 'DS-ABHYUDAYAN-001',
-    region: 'Nusantara · Indonesia',
-    balanceAbh: 101,
+    name: 'KSATRIA #001 - KOSASIH',
+    digitalSoulId: 'DS-KSATRIA-001',
+    region: 'Luragung · Kuningan, Jawa Barat',
+    balanceAbh: 106,
     ubiDays: 3,
     farmerHelpCount: 6,
     referralsCount: 3,
     isCurrentUser: true,
+    isFounder: true,
   },
   {
     rank: 2,
-    name: 'ABHYUDAYAN #002',
-    digitalSoulId: 'DS-ABHYUDAYAN-002',
+    name: 'KSATRIA #002',
+    digitalSoulId: 'DS-KSATRIA-002',
     region: 'Kuningan · Jawa Barat',
     balanceAbh: 98,
     ubiDays: 3,
@@ -871,8 +872,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 3,
-    name: 'ABHYUDAYAN #003',
-    digitalSoulId: 'DS-ABHYUDAYAN-003',
+    name: 'KSATRIA #003',
+    digitalSoulId: 'DS-KSATRIA-003',
     region: 'Tabanan · Bali',
     balanceAbh: 94,
     ubiDays: 3,
@@ -881,8 +882,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 4,
-    name: 'ABHYUDAYAN #004',
-    digitalSoulId: 'DS-ABHYUDAYAN-004',
+    name: 'KSATRIA #004',
+    digitalSoulId: 'DS-KSATRIA-004',
     region: 'Solo · Jawa Tengah',
     balanceAbh: 89,
     ubiDays: 2,
@@ -891,8 +892,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 5,
-    name: 'ABHYUDAYAN #005',
-    digitalSoulId: 'DS-ABHYUDAYAN-005',
+    name: 'KSATRIA #005',
+    digitalSoulId: 'DS-KSATRIA-005',
     region: 'Yogyakarta',
     balanceAbh: 86,
     ubiDays: 2,
@@ -901,8 +902,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 6,
-    name: 'ABHYUDAYAN #006',
-    digitalSoulId: 'DS-ABHYUDAYAN-006',
+    name: 'KSATRIA #006',
+    digitalSoulId: 'DS-KSATRIA-006',
     region: 'Bandung · Jawa Barat',
     balanceAbh: 82,
     ubiDays: 2,
@@ -911,8 +912,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 7,
-    name: 'ABHYUDAYAN #007',
-    digitalSoulId: 'DS-ABHYUDAYAN-007',
+    name: 'KSATRIA #007',
+    digitalSoulId: 'DS-KSATRIA-007',
     region: 'Surabaya · Jawa Timur',
     balanceAbh: 79,
     ubiDays: 2,
@@ -921,8 +922,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 8,
-    name: 'ABHYUDAYAN #008',
-    digitalSoulId: 'DS-ABHYUDAYAN-008',
+    name: 'KSATRIA #008',
+    digitalSoulId: 'DS-KSATRIA-008',
     region: 'Aceh · Sumatra',
     balanceAbh: 75,
     ubiDays: 1,
@@ -931,8 +932,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 9,
-    name: 'ABHYUDAYAN #009',
-    digitalSoulId: 'DS-ABHYUDAYAN-009',
+    name: 'KSATRIA #009',
+    digitalSoulId: 'DS-KSATRIA-009',
     region: 'Nairobi · Kenya',
     balanceAbh: 72,
     ubiDays: 1,
@@ -941,8 +942,8 @@ export const INITIAL_LEADERBOARD: LeaderboardEntry[] = [
   },
   {
     rank: 10,
-    name: 'ABHYUDAYAN #010',
-    digitalSoulId: 'DS-ABHYUDAYAN-010',
+    name: 'KSATRIA #010',
+    digitalSoulId: 'DS-KSATRIA-010',
     region: 'Jaipur · India',
     balanceAbh: 68,
     ubiDays: 1,

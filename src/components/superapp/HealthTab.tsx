@@ -58,7 +58,7 @@ export const HealthTab: React.FC = () => {
       <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="border-b border-slate-100 pb-4">
           <p className="text-xs font-semibold text-sky-800">
-            AHI Lapis 7 · {lang === 'id' ? 'Dokter AI Cerdas Gratis untuk ABHYUDAYAN' : 'Real-Time AI Doctor for ABHYUDAYAN'}
+            AHI Lapis 7 · {lang === 'id' ? 'Dokter AI Cerdas Gratis untuk KSATRIA' : 'Real-Time AI Doctor for KSATRIA'}
           </p>
           <h2 className="font-display text-xl font-bold text-slate-900 mt-0.5">
             {lang === 'id' ? 'ABHYUDAYA HEALTH — Diagnosa AI' : 'ABHYUDAYA HEALTH — AI Diagnosis'}
@@ -152,7 +152,7 @@ export const HealthTab: React.FC = () => {
             {lang === 'id' ? 'Hasil Diagnosa & Panduan Lengkap' : 'Diagnosis & Complete Care Guidance'}
           </h3>
           <p className="text-xs text-slate-500">
-            {lang === 'id' ? '100% Gratis untuk ABHYUDAYAN · Fee 0 ABH' : '100% Free for ABHYUDAYAN · Fee 0 ABH'}
+            {lang === 'id' ? '100% Gratis untuk KSATRIA · Fee 0 ABH' : '100% Free for KSATRIA · Fee 0 ABH'}
           </p>
         </div>
 
@@ -236,8 +236,8 @@ export const HealthTab: React.FC = () => {
                 <CheckCircle2 className="w-5 h-5 text-sky-700 shrink-0" />
                 <span>
                   {lang === 'id'
-                    ? 'Tersimpan permanen di ABHYUDAYA SCAN · Fee 0 ABH · Terverifikasi ABHYUDAYAN.'
-                    : 'Permanently saved on ABHYUDAYA SCAN · Fee 0 ABH · Verified ABHYUDAYAN.'}
+                    ? 'Tersimpan permanen di ABHYUDAYA SCAN · Fee 0 ABH · Terverifikasi KSATRIA.'
+                    : 'Permanently saved on ABHYUDAYA SCAN · Fee 0 ABH · Verified KSATRIA.'}
                 </span>
               </div>
             )}

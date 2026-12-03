@@ -63,7 +63,7 @@ export const WhitepaperView: React.FC = () => {
         <article className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 space-y-8">
           <header className="border-b border-slate-200 pb-6 space-y-3">
             <p className="text-xs font-semibold text-amber-800 tracking-wide">
-              WHITEPAPER RESMI · 2.0 THE ABHYUDAYAN ERA · PUBLIC EDITION
+              WHITEPAPER RESMI · 3.0 THE KSATRIA ERA · PUBLIC EDITION
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
               ABHYUDAYA SABHYATA (ABH)
@@ -141,7 +141,7 @@ export const WhitepaperView: React.FC = () => {
             <span>
               Dibangun untuk Peradaban, Oleh Founder ABHYUDAYA, Untuk Selamanya.
             </span>
-            <span>Copyright 2026 ABHYUDAYA · Public v2.0 The ABHYUDAYAN Era</span>
+            <span>Copyright 2026 ABHYUDAYA · Public v3.0 The KSATRIA Era</span>
           </footer>
         </article>
       </div>

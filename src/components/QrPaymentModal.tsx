@@ -47,8 +47,8 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
             <h3 className="font-display text-xl font-extrabold text-slate-900">
               {mode === 'show'
                 ? lang === 'id'
-                  ? 'QR Code ABHYUDAYAN'
-                  : 'ABHYUDAYAN QR Code'
+                  ? 'QR Code KSATRIA'
+                  : 'KSATRIA QR Code'
                 : lang === 'id'
                 ? 'Scan QR Petani (Simulasi Kamera)'
                 : 'Scan Farmer QR (Camera Sim)'}
@@ -95,8 +95,8 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
         {mode === 'show' ? (
           <div className="text-center space-y-4">
             <div className="inline-block p-4 bg-white border-2 border-slate-900 rounded-2xl">
-              {/* Crisp deterministic SVG QR matrix for ABHYUDAYAN #001 */}
-              <svg viewBox="0 0 120 120" className="w-44 h-44 mx-auto" aria-label="QR Code ABHYUDAYAN #001">
+              {/* Crisp deterministic SVG QR matrix for KSATRIA #001 */}
+              <svg viewBox="0 0 120 120" className="w-44 h-44 mx-auto" aria-label="QR Code KSATRIA #001">
                 <rect width="120" height="120" fill="#FFFFFF" />
                 {/* 3 finder squares */}
                 <rect x="8" y="8" width="28" height="28" fill="none" stroke="#0F172A" strokeWidth="5" />
@@ -163,7 +163,7 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
               <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex items-start gap-2.5 text-emerald-950 text-sm font-semibold">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                 <span>
-                  Terima kasih ABHYUDAYAN! Petani menerima 2 ABH langsung tanpa tengkulak.
+                  Terima kasih KSATRIA! Petani menerima 2 ABH langsung tanpa tengkulak.
                 </span>
               </div>
             ) : (

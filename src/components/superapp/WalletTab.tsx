@@ -21,6 +21,8 @@ export const WalletTab: React.FC = () => {
   const {
     lang,
     digitalSoulId,
+    ksatriaCode,
+    isFounder,
     citizenName,
     profile,
     balanceAbh,
@@ -90,12 +92,28 @@ export const WalletTab: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <section className="lg:col-span-6 bg-white border border-amber-300/90 rounded-2xl p-6 space-y-5">
           <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
+            <div className="space-y-1">
               <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL WALLET</p>
-              <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-0.5">
-                {citizenName}
-              </h2>
-              <p className="font-mono-tabular text-xs text-slate-500 mt-0.5">{digitalSoulId}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  {profile.fullName || citizenName}
+                </h2>
+                {isFounder && (
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-xs font-extrabold text-slate-950 shadow-[0_0_16px_rgba(255,215,0,0.75)]">
+                    👑 FOUNDER
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono-tabular font-bold text-slate-700">
+                  {ksatriaCode} · {digitalSoulId}
+                </span>
+                {isFounder && (
+                  <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-400 font-bold text-amber-950 shadow-[0_0_10px_rgba(255,215,0,0.35)]">
+                    {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
+                  </span>
+                )}
+              </div>
             </div>
             <ShieldCheck className="w-7 h-7 text-sky-700 shrink-0" />
           </div>
@@ -103,7 +121,7 @@ export const WalletTab: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <div>
               <p className="text-xs font-semibold text-slate-500">
-                {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}
+                {lang === 'id' ? 'Saldo KSATRIA' : 'KSATRIA Balance'}
               </p>
               <p className="font-mono-tabular text-4xl font-extrabold text-slate-900 mt-1">
                 {balanceAbh} <span className="text-amber-700 text-2xl">ABH</span>
@@ -252,15 +270,15 @@ export const WalletTab: React.FC = () => {
         </section>
       </div>
 
-      {/* Row 2: Referral ABHYUDAYAN + Kirim ABH */}
+      {/* Row 2: Referral KSATRIA + Kirim ABH */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Box: Undang Teman, Dapet ABH */}
+        {/* Box: Undang KSATRIA Baru, Dapet ABH */}
         <section className="lg:col-span-5 bg-white border border-sky-200 rounded-2xl p-6 space-y-4">
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <p className="text-xs font-bold text-sky-800">SISTEM REFERRAL ABHYUDAYAN</p>
+              <p className="text-xs font-bold text-sky-800">SISTEM REFERRAL KSATRIA</p>
               <h3 className="font-display text-lg font-extrabold text-slate-900 mt-0.5">
-                {lang === 'id' ? 'Undang Teman, Dapet ABH (+5 ABH)' : 'Invite Friends, Earn +5 ABH'}
+                {lang === 'id' ? 'Undang KSATRIA Baru, Dapet ABH (+5 ABH)' : 'Invite New KSATRIA, Earn +5 ABH'}
               </h3>
             </div>
             <Users className="w-6 h-6 text-sky-700 shrink-0" />
@@ -268,8 +286,8 @@ export const WalletTab: React.FC = () => {
 
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             {lang === 'id'
-              ? 'Bagikan link unik Anda. Jika teman gabung via link ini, pengundang dan teman sama-sama mendapat +5 ABH dan tercatat di SCAN sebagai Bonus Referral ABHYUDAYAN.'
-              : 'Share your unique link. When a friend joins, both receive +5 ABH recorded on SCAN as ABHYUDAYAN Referral Bonus.'}
+              ? 'Bagikan link unik Anda. Jika teman gabung via link ini, pengundang dan teman sama-sama mendapat +5 ABH dan tercatat di SCAN sebagai Bonus Referral KSATRIA.'
+              : 'Share your unique link. When a friend joins, both receive +5 ABH recorded on SCAN as KSATRIA Referral Bonus.'}
           </p>
 
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
@@ -288,10 +306,10 @@ export const WalletTab: React.FC = () => {
 
           <div className="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
             <span className="font-semibold text-amber-950">
-              {lang === 'id' ? 'Teman Berhasil Diundang:' : 'Friends Successfully Invited:'}
+              {lang === 'id' ? 'KSATRIA Berhasil Diundang:' : 'KSATRIA Successfully Invited:'}
             </span>
             <span className="font-mono-tabular text-base font-extrabold text-amber-900">
-              {referralCount} ABHYUDAYAN
+              {referralCount} KSATRIA
             </span>
           </div>
 
@@ -324,12 +342,12 @@ export const WalletTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
               <h3 className="font-display text-lg font-extrabold text-slate-900">
-                {lang === 'id' ? 'Kirim ABH ke Sesama ABHYUDAYAN (Fee 0)' : 'Send ABH (0 Fee)'}
+                {lang === 'id' ? 'Kirim ABH ke Sesama KSATRIA (Fee 0)' : 'Send ABH to Fellow KSATRIA (0 Fee)'}
               </h3>
               <p className="text-xs text-slate-500">
                 {lang === 'id'
-                  ? 'Langsung tercatat di SCAN dan terverifikasi ABHYUDAYAN'
-                  : 'Instantly recorded on SCAN'}
+                  ? 'Langsung tercatat di SCAN dan terverifikasi KSATRIA'
+                  : 'Instantly recorded on SCAN & verified KSATRIA'}
               </p>
             </div>
             <button
@@ -347,7 +365,7 @@ export const WalletTab: React.FC = () => {
                 {lang === 'id' ? 'Penerima' : 'Recipient'}
               </label>
               <div className="flex flex-wrap gap-2 mb-2">
-                {['Kelompok Tani Subak Nusantara', 'ABHYUDAYAN #002', 'Petani Kopi Luragung'].map((p) => (
+                {['Kelompok Tani Subak Nusantara', 'KSATRIA #002', 'Petani Kopi Luragung'].map((p) => (
                   <button
                     key={p}
                     type="button"

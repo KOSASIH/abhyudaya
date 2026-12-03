@@ -7,8 +7,8 @@ import {
   INITIAL_SCAN_TRANSACTIONS,
 } from '../data/initialData';
 import {
-  AbhyudayanAccount,
-  AbhyudayanProfile,
+  KsatriaAccount,
+  KsatriaProfile,
   AppTab,
   AssistantMessage,
   EduCourse,
@@ -47,7 +47,7 @@ interface AbhyudayaContextValue {
   activeNodes: number;
 
   // Multi-Account Auth & Session State
-  accounts: AbhyudayanAccount[];
+  accounts: KsatriaAccount[];
   currentUserEmail: string | null;
   isLoggedIn: boolean;
   isPendingSignup: boolean;
@@ -58,7 +58,7 @@ interface AbhyudayaContextValue {
   setShowJoinModal: (open: boolean) => void;
   showLogoutModal: boolean;
   setShowLogoutModal: (open: boolean) => void;
-  findAccountByIdentifier: (identifier: string) => AbhyudayanAccount | null;
+  findAccountByIdentifier: (identifier: string) => KsatriaAccount | null;
   loginWithCredentials: (
     identifier: string,
     pin: string
@@ -85,12 +85,15 @@ interface AbhyudayaContextValue {
 
   // Active Citizen Identity & Profile State (no private founder keys)
   digitalSoulId: string;
+  ksatriaCode: string;
+  isFounder: boolean;
   citizenName: string;
-  profile: AbhyudayanProfile;
+  scanActorName: string;
+  profile: KsatriaProfile;
   showCompleteProfileModal: boolean;
   setShowCompleteProfileModal: (open: boolean) => void;
-  joinAsAbhyudayan: (customName?: string) => void;
-  saveProfile: (updated: AbhyudayanProfile) => {
+  joinAsKsatria: (customName?: string) => void;
+  saveProfile: (updated: KsatriaProfile) => {
     ok: boolean;
     bonusAwarded: boolean;
     duplicateAccount?: boolean;
@@ -163,11 +166,15 @@ const AbhyudayaContext = createContext<AbhyudayaContextValue | null>(null);
 const LEGACY_STORAGE_KEY = 'abhyudaya_v2_abhyudayan_state';
 const ACCOUNTS_STORAGE_KEY = 'abhyudaya_accounts';
 const CURRENT_USER_KEY = 'abhyudaya_current_user_email';
+const SESSION_ENDED_KEY = 'abhyudaya_session_ended';
+const V3_MIGRATED_KEY = 'abhyudaya_v3_ksatria_migrated';
 const TRANSACTIONS_STORAGE_KEY = 'abhyudaya_scan_transactions';
+const FOUNDER_EMAIL = 'kosasihg88@gmail.com';
+const FOUNDER_DS_ID = 'DS-KSATRIA-001';
 
-const DEFAULT_PROFILE: AbhyudayanProfile = {
+const DEFAULT_PROFILE: KsatriaProfile = {
   fullName: '',
-  nickname: 'ABHYUDAYAN #001',
+  nickname: 'KSATRIA #001',
   email: '',
   whatsapp: '',
   birthDate: '',
@@ -179,11 +186,44 @@ const DEFAULT_PROFILE: AbhyudayanProfile = {
   province: '',
   postalCode: '',
   occupation: 'Petani',
-  abhyudayanRole: 'ABHYUDAYAN',
+  ksatriaRole: 'KSATRIA',
   motto: '',
   transactionPin: '',
+  isFounder: false,
   isVerified: false,
   verificationBonusClaimed: false,
+};
+
+const FOUNDER_SEED_ACCOUNT: KsatriaAccount = {
+  fullName: 'KOSASIH',
+  nickname: 'KOSASIH',
+  email: FOUNDER_EMAIL,
+  whatsapp: '',
+  birthDate: '',
+  gender: 'Pria',
+  streetAddress: 'Desa Luragung, Kecamatan Luragung',
+  village: 'Luragung',
+  district: 'Luragung',
+  regency: 'Kuningan',
+  province: 'Jawa Barat',
+  postalCode: '45581',
+  occupation: 'Founder ABHYUDAYA',
+  ksatriaRole: 'FOUNDER - Pendiri ABHYUDAYA',
+  motto: 'Bangun Peradaban Baru Dari Luragung Untuk Dunia',
+  transactionPin: '1978',
+  isFounder: true,
+  isVerified: true,
+  verificationBonusClaimed: true,
+  updatedAt: '2026-01-01',
+  digitalSoulId: FOUNDER_DS_ID,
+  balanceAbh: 106,
+  balanceHistory: [98, 99, 100, 101, 106],
+  streakDays: 3,
+  joinedAt: '2026-01-01',
+  referralCount: 3,
+  farmerHelpCount: 6,
+  earnedCertificates: [],
+  votedChoices: {},
 };
 
 function makePublicTxHash(): string {
@@ -206,14 +246,21 @@ function normalizeWhatsapp(wa: string): string {
   return digits;
 }
 
-function matchesIdentifier(acc: AbhyudayanAccount, rawIdentifier: string): boolean {
+function formatKsatriaCode(digitalSoulId: string): string {
+  const match = digitalSoulId.match(/(\d+)$/);
+  if (match) return `KSATRIA #${match[1]}`;
+  return digitalSoulId.replace('DS-', '').replace('-', ' #');
+}
+
+function matchesIdentifier(acc: KsatriaAccount, rawIdentifier: string): boolean {
   const clean = rawIdentifier.trim().toLowerCase();
   if (!clean) return false;
   if (normalizeEmail(acc.email) === clean) return true;
   const normWa = normalizeWhatsapp(rawIdentifier);
   if (normWa && normalizeWhatsapp(acc.whatsapp) === normWa) return true;
   if (acc.digitalSoulId.toLowerCase() === clean) return true;
-  if (acc.nickname.trim().toLowerCase() === clean && acc.digitalSoulId === 'DS-ABHYUDAYAN-001') {
+  if (formatKsatriaCode(acc.digitalSoulId).toLowerCase() === clean) return true;
+  if (acc.digitalSoulId === FOUNDER_DS_ID && acc.nickname.trim().toLowerCase() === clean) {
     return true;
   }
   return false;
@@ -229,89 +276,229 @@ function readJsonStorage<T>(key: string): T | null {
   return null;
 }
 
-function buildLegacyAccountFromState(
-  legacy: Record<string, unknown> | null
-): AbhyudayanAccount {
-  const legacyProfile =
-    legacy?.profile && typeof legacy.profile === 'object'
-      ? (legacy.profile as Partial<AbhyudayanProfile>)
-      : {};
-  const fallbackNickname =
-    typeof legacy?.citizenName === 'string' && legacy.citizenName.trim()
-      ? legacy.citizenName.trim()
-      : legacyProfile.nickname?.trim() || 'ABHYUDAYAN #001';
+function migrateLegacyStringToKsatria(text: string): string {
+  return text
+    .replace(/ABHYUDAYAN #001/gi, 'KSATRIA #001 - KOSASIH')
+    .replace(/ABHYUDAYAN/gi, 'KSATRIA')
+    .replace(/DS-ABHYUDAYAN-/gi, 'DS-KSATRIA-');
+}
 
-  const resolvedEmail =
-    typeof legacyProfile.email === 'string' && legacyProfile.email.trim()
-      ? legacyProfile.email.trim()
-      : 'abhyudayan001@abhyudaya.id';
+function migrateAccountToV3(
+  raw: Record<string, unknown>,
+  isFirstV3Migration: boolean
+): KsatriaAccount {
+  const rawDs = String(raw.digitalSoulId || '');
+  const isFounderSlot =
+    rawDs === FOUNDER_DS_ID ||
+    rawDs === 'DS-ABHYUDAYAN-001' ||
+    normalizeEmail(String(raw.email || '')) === FOUNDER_EMAIL ||
+    raw.isFounder === true;
 
-  const balance = typeof legacy?.balanceAbh === 'number' ? legacy.balanceAbh : 101;
-  const history =
-    Array.isArray(legacy?.balanceHistory) && legacy.balanceHistory.length > 0
-      ? (legacy.balanceHistory as number[])
-      : [97, 98, 99, 100, balance];
+  const normalizedDs = isFounderSlot
+    ? FOUNDER_DS_ID
+    : rawDs.replace(/DS-ABHYUDAYAN-/gi, 'DS-KSATRIA-') || 'DS-KSATRIA-002';
 
+  const existingRole = String(raw.ksatriaRole || raw.abhyudayanRole || 'KSATRIA');
+  const cleanRole = existingRole.replace(/ABHYUDAYAN/gi, 'KSATRIA');
+  const rawBalance = typeof raw.balanceAbh === 'number' ? raw.balanceAbh : 101;
+  const rawHistory = Array.isArray(raw.balanceHistory)
+    ? (raw.balanceHistory as number[])
+    : [98, 99, 100, rawBalance];
+
+  if (isFounderSlot) {
+    const preservedBalance = Math.max(rawBalance, 106);
+    const updatedHistory =
+      preservedBalance > (rawHistory[rawHistory.length - 1] ?? 0)
+        ? [...rawHistory.slice(-9), preservedBalance]
+        : rawHistory;
+    const existingPin = String(raw.transactionPin || '').trim();
+    const resolvedPin =
+      isFirstV3Migration || !/^\d{4}$/.test(existingPin) ? '1978' : existingPin;
+
+    return {
+      ...DEFAULT_PROFILE,
+      ...(raw as Partial<KsatriaAccount>),
+      digitalSoulId: FOUNDER_DS_ID,
+      fullName: 'KOSASIH',
+      nickname: 'KOSASIH',
+      email: FOUNDER_EMAIL,
+      transactionPin: resolvedPin,
+      ksatriaRole: 'FOUNDER - Pendiri ABHYUDAYA',
+      occupation: 'Founder ABHYUDAYA',
+      motto:
+        typeof raw.motto === 'string' &&
+        raw.motto.trim() &&
+        !isFirstV3Migration
+          ? raw.motto.trim()
+          : 'Bangun Peradaban Baru Dari Luragung Untuk Dunia',
+      streetAddress:
+        typeof raw.streetAddress === 'string' && raw.streetAddress.trim()
+          ? raw.streetAddress.trim()
+          : 'Desa Luragung, Kecamatan Luragung',
+      village:
+        typeof raw.village === 'string' && raw.village.trim()
+          ? raw.village.trim()
+          : 'Luragung',
+      district:
+        typeof raw.district === 'string' && raw.district.trim()
+          ? raw.district.trim()
+          : 'Luragung',
+      regency:
+        typeof raw.regency === 'string' && raw.regency.trim()
+          ? raw.regency.trim()
+          : 'Kuningan',
+      province:
+        typeof raw.province === 'string' && raw.province.trim()
+          ? raw.province.trim()
+          : 'Jawa Barat',
+      postalCode:
+        typeof raw.postalCode === 'string' && raw.postalCode.trim()
+          ? raw.postalCode.trim()
+          : '45581',
+      isFounder: true,
+      isVerified: true,
+      verificationBonusClaimed: true,
+      balanceAbh: preservedBalance,
+      balanceHistory: updatedHistory,
+      streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 3,
+      joinedAt: typeof raw.joinedAt === 'string' && raw.joinedAt ? raw.joinedAt : '2026-01-01',
+      referralCount: typeof raw.referralCount === 'number' ? raw.referralCount : 3,
+      farmerHelpCount: typeof raw.farmerHelpCount === 'number' ? raw.farmerHelpCount : 6,
+      earnedCertificates: Array.isArray(raw.earnedCertificates)
+        ? (raw.earnedCertificates as string[])
+        : [],
+      votedChoices:
+        raw.votedChoices && typeof raw.votedChoices === 'object'
+          ? (raw.votedChoices as Record<string, string>)
+          : {},
+    };
+  }
+
+  const rawNick = String(raw.nickname || '').trim() || formatKsatriaCode(normalizedDs);
   return {
     ...DEFAULT_PROFILE,
-    ...legacyProfile,
-    nickname: fallbackNickname,
-    email: resolvedEmail,
-    digitalSoulId: 'DS-ABHYUDAYAN-001',
-    balanceAbh: balance,
-    balanceHistory: history,
-    streakDays: typeof legacy?.streakDays === 'number' ? legacy.streakDays : 3,
-    joinedAt: legacyProfile.updatedAt || '2026-01-01',
-    referralCount: typeof legacy?.referralCount === 'number' ? legacy.referralCount : 3,
-    farmerHelpCount: typeof legacy?.farmerHelpCount === 'number' ? legacy.farmerHelpCount : 6,
-    earnedCertificates: Array.isArray(legacy?.earnedCertificates)
-      ? (legacy.earnedCertificates as string[])
+    ...(raw as Partial<KsatriaAccount>),
+    digitalSoulId: normalizedDs,
+    nickname: rawNick.replace(/ABHYUDAYAN/gi, 'KSATRIA'),
+    email: String(raw.email || '').replace(/abhyudayan/gi, 'ksatria'),
+    ksatriaRole: cleanRole,
+    isFounder: false,
+    balanceAbh: rawBalance,
+    balanceHistory: rawHistory,
+    streakDays: typeof raw.streakDays === 'number' ? raw.streakDays : 1,
+    joinedAt: typeof raw.joinedAt === 'string' && raw.joinedAt ? raw.joinedAt : '2026-01-01',
+    referralCount: typeof raw.referralCount === 'number' ? raw.referralCount : 0,
+    farmerHelpCount: typeof raw.farmerHelpCount === 'number' ? raw.farmerHelpCount : 0,
+    earnedCertificates: Array.isArray(raw.earnedCertificates)
+      ? (raw.earnedCertificates as string[])
       : [],
     votedChoices:
-      legacy?.votedChoices && typeof legacy.votedChoices === 'object'
-        ? (legacy.votedChoices as Record<string, string>)
+      raw.votedChoices && typeof raw.votedChoices === 'object'
+        ? (raw.votedChoices as Record<string, string>)
         : {},
   };
 }
 
-function loadInitialAccounts(): AbhyudayanAccount[] {
-  const stored = readJsonStorage<AbhyudayanAccount[]>(ACCOUNTS_STORAGE_KEY);
-  const legacy = readJsonStorage<Record<string, unknown>>(LEGACY_STORAGE_KEY);
+function buildLegacyAccountFromState(
+  legacy: Record<string, unknown> | null
+): KsatriaAccount {
+  const legacyProfile =
+    legacy?.profile && typeof legacy.profile === 'object'
+      ? (legacy.profile as Record<string, unknown>)
+      : {};
+  const mergedRaw: Record<string, unknown> = {
+    ...legacyProfile,
+    digitalSoulId: FOUNDER_DS_ID,
+    balanceAbh: typeof legacy?.balanceAbh === 'number' ? legacy.balanceAbh : 106,
+    balanceHistory: Array.isArray(legacy?.balanceHistory)
+      ? legacy.balanceHistory
+      : [98, 99, 100, 101, 106],
+    streakDays: typeof legacy?.streakDays === 'number' ? legacy.streakDays : 3,
+    referralCount: typeof legacy?.referralCount === 'number' ? legacy.referralCount : 3,
+    farmerHelpCount: typeof legacy?.farmerHelpCount === 'number' ? legacy.farmerHelpCount : 6,
+    earnedCertificates: legacy?.earnedCertificates,
+    votedChoices: legacy?.votedChoices,
+  };
+  return migrateAccountToV3(mergedRaw, true);
+}
 
-  if (Array.isArray(stored) && stored.length > 0) {
-    // Ensure legacy #001 data isn't lost if updated prior to migration
-    return stored.map((acc) => ({
-      ...DEFAULT_PROFILE,
-      ...acc,
-      email: acc.email || 'abhyudayan001@abhyudaya.id',
-      balanceHistory:
-        Array.isArray(acc.balanceHistory) && acc.balanceHistory.length > 0
-          ? acc.balanceHistory
-          : [97, 98, 99, 100, acc.balanceAbh ?? 101],
-      earnedCertificates: Array.isArray(acc.earnedCertificates) ? acc.earnedCertificates : [],
-      votedChoices: acc.votedChoices && typeof acc.votedChoices === 'object' ? acc.votedChoices : {},
-    }));
+function loadInitialAccounts(): KsatriaAccount[] {
+  let isFirstV3Migration = false;
+  try {
+    isFirstV3Migration = localStorage.getItem(V3_MIGRATED_KEY) !== '1';
+  } catch {
+    isFirstV3Migration = false;
   }
 
-  const migratedFirst = buildLegacyAccountFromState(legacy);
+  const stored = readJsonStorage<Record<string, unknown>[]>(ACCOUNTS_STORAGE_KEY);
+  const legacy = readJsonStorage<Record<string, unknown>>(LEGACY_STORAGE_KEY);
+
+  let resolvedAccounts: KsatriaAccount[];
+  if (Array.isArray(stored) && stored.length > 0) {
+    resolvedAccounts = stored.map((raw) => migrateAccountToV3(raw, isFirstV3Migration));
+    const hasFounder = resolvedAccounts.some(
+      (a) => a.digitalSoulId === FOUNDER_DS_ID || normalizeEmail(a.email) === FOUNDER_EMAIL
+    );
+    if (!hasFounder) {
+      resolvedAccounts = [buildLegacyAccountFromState(legacy), ...resolvedAccounts];
+    }
+  } else {
+    resolvedAccounts = [
+      legacy ? buildLegacyAccountFromState(legacy) : FOUNDER_SEED_ACCOUNT,
+    ];
+  }
+
   try {
-    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify([migratedFirst]));
+    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(resolvedAccounts));
+    if (isFirstV3Migration) {
+      localStorage.setItem(V3_MIGRATED_KEY, '1');
+    }
   } catch {
     // ignore storage errors
   }
-  return [migratedFirst];
+  return resolvedAccounts;
 }
 
-function createDraftSignupAccount(accounts: AbhyudayanAccount[], customName?: string): AbhyudayanAccount {
-  const nextNum = accounts.length + 1;
-  const dsId = `DS-ABHYUDAYAN-${String(nextNum).padStart(3, '0')}`;
-  const clean = customName?.trim() || `ABHYUDAYAN #${String(nextNum).padStart(3, '0')}`;
+function migrateStoredTransactions(rawList: Record<string, unknown>[]): ScanTransaction[] {
+  return rawList.map((raw) => {
+    const rawTags = Array.isArray(raw.tags) ? raw.tags.map(String) : ['ksatria'];
+    const migratedTags = Array.from(
+      new Set(
+        rawTags.map((t) => (t === 'abhyudayan' ? 'ksatria' : t))
+      )
+    ).filter((t): t is 'ksatria' | 'petani' | 'ubi' =>
+      t === 'ksatria' || t === 'petani' || t === 'ubi'
+    );
+
+    return {
+      ...(raw as unknown as ScanTransaction),
+      tags: migratedTags.length > 0 ? migratedTags : ['ksatria'],
+      titleId: migrateLegacyStringToKsatria(String(raw.titleId || '')),
+      titleEn: migrateLegacyStringToKsatria(String(raw.titleEn || '')),
+      from: migrateLegacyStringToKsatria(String(raw.from || '')),
+      to: migrateLegacyStringToKsatria(String(raw.to || '')),
+      verifiedByLayer: migrateLegacyStringToKsatria(String(raw.verifiedByLayer || '')),
+    };
+  });
+}
+
+function createDraftSignupAccount(accounts: KsatriaAccount[], customName?: string): KsatriaAccount {
+  const maxExistingNum = accounts.reduce((max, acc) => {
+    const m = acc.digitalSoulId.match(/(\d+)$/);
+    const n = m ? Number.parseInt(m[1], 10) : 0;
+    return Math.max(max, Number.isFinite(n) ? n : 0);
+  }, accounts.length);
+  const nextNum = Math.max(2, maxExistingNum + 1);
+  const numStr = String(nextNum).padStart(3, '0');
+  const dsId = `DS-KSATRIA-${numStr}`;
+  const clean = customName?.trim() || `KSATRIA #${numStr}`;
   return {
     ...DEFAULT_PROFILE,
     nickname: clean,
     email: '',
     whatsapp: '',
     transactionPin: '',
+    isFounder: false,
     isVerified: false,
     verificationBonusClaimed: false,
     digitalSoulId: dsId,
@@ -341,23 +528,35 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return 'id';
   });
 
-  const [accounts, setAccounts] = useState<AbhyudayanAccount[]>(() => loadInitialAccounts());
+  const [accounts, setAccounts] = useState<KsatriaAccount[]>(() => loadInitialAccounts());
 
   const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(() => {
     try {
-      const storedEmail = localStorage.getItem(CURRENT_USER_KEY);
-      if (!storedEmail || !storedEmail.trim()) return null;
+      if (localStorage.getItem(SESSION_ENDED_KEY) === '1') {
+        return null;
+      }
       const initialAccs = loadInitialAccounts();
-      const exists = initialAccs.find(
-        (a) => normalizeEmail(a.email) === normalizeEmail(storedEmail)
-      );
-      return exists ? exists.email : null;
-    } catch {
+      const storedEmail = localStorage.getItem(CURRENT_USER_KEY);
+      if (storedEmail && storedEmail.trim()) {
+        const exists = initialAccs.find(
+          (a) => normalizeEmail(a.email) === normalizeEmail(storedEmail)
+        );
+        if (exists) return exists.email;
+      }
+      // Default logged-in account on first visit: Founder KSATRIA #001 (KOSASIH)
+      const founderAcc =
+        initialAccs.find((a) => a.digitalSoulId === FOUNDER_DS_ID) ?? initialAccs[0];
+      if (founderAcc?.email) {
+        localStorage.setItem(CURRENT_USER_KEY, founderAcc.email);
+        return founderAcc.email;
+      }
       return null;
+    } catch {
+      return FOUNDER_EMAIL;
     }
   });
 
-  const [pendingAccount, setPendingAccount] = useState<AbhyudayanAccount | null>(null);
+  const [pendingAccount, setPendingAccount] = useState<KsatriaAccount | null>(null);
   const [mainView, setMainView] = useState<MainView>('landing');
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [showCompleteProfileModal, setShowCompleteProfileModal] = useState<boolean>(false);
@@ -389,19 +588,26 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   });
 
-  const loggedInAccount: AbhyudayanAccount | null = currentUserEmail
+  const loggedInAccount: KsatriaAccount | null = currentUserEmail
     ? accounts.find((a) => normalizeEmail(a.email) === normalizeEmail(currentUserEmail)) ?? null
     : null;
 
   const isLoggedIn = Boolean(loggedInAccount);
   const isPendingSignup = Boolean(!loggedInAccount && pendingAccount);
 
-  // Active account record for UI reads (uses logged-in account, pending signup draft, or legacy preview #001)
-  const activeAccount: AbhyudayanAccount =
-    loggedInAccount ?? pendingAccount ?? accounts[0] ?? buildLegacyAccountFromState(null);
+  // Active account record for UI reads (uses logged-in account, pending signup draft, or Founder #001)
+  const activeAccount: KsatriaAccount =
+    loggedInAccount ?? pendingAccount ?? accounts[0] ?? FOUNDER_SEED_ACCOUNT;
 
   const digitalSoulId = activeAccount.digitalSoulId;
-  const citizenName = activeAccount.nickname || 'ABHYUDAYAN #001';
+  const ksatriaCode = formatKsatriaCode(digitalSoulId);
+  const isFounder = Boolean(
+    activeAccount.isFounder || activeAccount.digitalSoulId === FOUNDER_DS_ID
+  );
+  const citizenName = activeAccount.nickname || (isFounder ? 'KOSASIH' : ksatriaCode);
+  const scanActorName = isFounder
+    ? `${ksatriaCode} - ${activeAccount.nickname || 'KOSASIH'}`
+    : citizenName;
   const balanceAbh = activeAccount.balanceAbh;
   const balanceHistory = activeAccount.balanceHistory;
   const streakDays = activeAccount.streakDays;
@@ -410,10 +616,10 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const earnedCertificates = activeAccount.earnedCertificates;
   const votedChoices = activeAccount.votedChoices;
 
-  const profile: AbhyudayanProfile = {
+  const profile: KsatriaProfile = {
     fullName: activeAccount.fullName,
     nickname: activeAccount.nickname,
-    email: activeAccount.email === 'abhyudayan001@abhyudaya.id' && !activeAccount.isVerified ? '' : activeAccount.email,
+    email: activeAccount.email,
     whatsapp: activeAccount.whatsapp,
     birthDate: activeAccount.birthDate,
     gender: activeAccount.gender,
@@ -424,9 +630,10 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     province: activeAccount.province,
     postalCode: activeAccount.postalCode,
     occupation: activeAccount.occupation,
-    abhyudayanRole: activeAccount.abhyudayanRole,
+    ksatriaRole: activeAccount.ksatriaRole,
     motto: activeAccount.motto,
     transactionPin: activeAccount.transactionPin,
+    isFounder: isFounder,
     isVerified: activeAccount.isVerified,
     verificationBonusClaimed: activeAccount.verificationBonusClaimed,
     updatedAt: activeAccount.updatedAt,
@@ -439,11 +646,13 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [proposals, setProposals] = useState<GovernanceProposal[]>(INITIAL_PROPOSALS);
 
   const [transactions, setTransactions] = useState<ScanTransaction[]>(() => {
-    const savedTx = readJsonStorage<ScanTransaction[]>(TRANSACTIONS_STORAGE_KEY);
-    if (Array.isArray(savedTx) && savedTx.length >= 6) return savedTx;
+    const savedTx = readJsonStorage<Record<string, unknown>[]>(TRANSACTIONS_STORAGE_KEY);
+    if (Array.isArray(savedTx) && savedTx.length >= 6) {
+      return migrateStoredTransactions(savedTx);
+    }
     const legacy = readJsonStorage<Record<string, unknown>>(LEGACY_STORAGE_KEY);
     if (legacy && Array.isArray(legacy.transactions) && legacy.transactions.length >= 6) {
-      return legacy.transactions as ScanTransaction[];
+      return migrateStoredTransactions(legacy.transactions as Record<string, unknown>[]);
     }
     return INITIAL_SCAN_TRANSACTIONS;
   });
@@ -456,8 +665,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       role: 'assistant',
       text:
         lang === 'id'
-          ? 'Salam sejahtera ABHYUDAYAN. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI real-time). Tanyakan apa saja tentang pangan, Toko Petani, Streak UBI, strategi ekonomi, atau terjemahan ke 7.000 bahasa.'
-          : 'Peace and prosperity ABHYUDAYAN. I am ABHYUDAYA ASSISTANT (Real-time Layer 1 AI). Ask anything about food reserves, Toko Petani, UBI Streaks, economic strategy, or translation across 7,000 languages.',
+          ? 'Salam sejahtera KSATRIA. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI real-time). Tanyakan apa saja tentang pangan, Toko Petani, Streak UBI, strategi ekonomi, atau terjemahan ke 7.000 bahasa.'
+          : 'Peace and prosperity KSATRIA. I am ABHYUDAYA ASSISTANT (Real-time Layer 1 AI). Ask anything about food reserves, Toko Petani, UBI Streaks, economic strategy, or translation across 7,000 languages.',
       timestamp: '00:00',
     },
   ]);
@@ -486,12 +695,13 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
       if (currentUserEmail) {
         localStorage.setItem(CURRENT_USER_KEY, currentUserEmail);
+        localStorage.removeItem(SESSION_ENDED_KEY);
       } else {
         localStorage.removeItem(CURRENT_USER_KEY);
       }
       localStorage.setItem(TRANSACTIONS_STORAGE_KEY, JSON.stringify(transactions.slice(0, 60)));
 
-      const primary001 = accounts.find((a) => a.digitalSoulId === 'DS-ABHYUDAYAN-001');
+      const primary001 = accounts.find((a) => a.digitalSoulId === FOUNDER_DS_ID);
       if (primary001) {
         localStorage.setItem(
           LEGACY_STORAGE_KEY,
@@ -523,7 +733,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => window.clearInterval(timer);
   }, []);
 
-  const updateActiveAccount = (updater: (acc: AbhyudayanAccount) => AbhyudayanAccount) => {
+  const updateActiveAccount = (updater: (acc: KsatriaAccount) => KsatriaAccount) => {
     if (loggedInAccount) {
       setAccounts((prev) =>
         prev.map((acc) =>
@@ -584,7 +794,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   // Multi-Account Auth Helpers
-  const findAccountByIdentifier = (identifier: string): AbhyudayanAccount | null => {
+  const findAccountByIdentifier = (identifier: string): KsatriaAccount | null => {
     return accounts.find((acc) => matchesIdentifier(acc, identifier)) ?? null;
   };
 
@@ -608,7 +818,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
 
-    // Legacy ABHYUDAYAN #001 or account without PIN yet must create a 4-digit PIN first
+    // Account without PIN yet must create a 4-digit PIN first
     if (!matched.transactionPin || !/^\d{4}$/.test(matched.transactionPin)) {
       return {
         ok: false,
@@ -627,6 +837,11 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
 
+    try {
+      localStorage.removeItem(SESSION_ENDED_KEY);
+    } catch {
+      // ignore
+    }
     setPendingAccount(null);
     setCurrentUserEmail(matched.email);
     setShowLoginModal(false);
@@ -635,8 +850,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(
       lang === 'id'
-        ? `Selamat Datang Kembali, ${matched.nickname}!`
-        : `Welcome Back, ${matched.nickname}!`
+        ? `Selamat Datang Kembali, KSATRIA ${matched.nickname}!`
+        : `Welcome Back, KSATRIA ${matched.nickname}!`
     );
     return { ok: true, accountNickname: matched.nickname };
   };
@@ -660,14 +875,19 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ok: false,
         error:
           lang === 'id'
-            ? 'Akun ABHYUDAYAN tidak ditemukan.'
-            : 'ABHYUDAYAN account not found.',
+            ? 'Akun KSATRIA tidak ditemukan.'
+            : 'KSATRIA account not found.',
       };
     }
-    const updatedAcc: AbhyudayanAccount = {
+    const updatedAcc: KsatriaAccount = {
       ...matched,
       transactionPin: newPin.trim(),
     };
+    try {
+      localStorage.removeItem(SESSION_ENDED_KEY);
+    } catch {
+      // ignore
+    }
     setAccounts((prev) =>
       prev.map((a) => (a.digitalSoulId === matched.digitalSoulId ? updatedAcc : a))
     );
@@ -679,8 +899,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(
       lang === 'id'
-        ? `PIN dibuat & Selamat Datang Kembali, ${updatedAcc.nickname}!`
-        : `PIN created & Welcome Back, ${updatedAcc.nickname}!`
+        ? `PIN dibuat & Selamat Datang Kembali, KSATRIA ${updatedAcc.nickname}!`
+        : `PIN created & Welcome Back, KSATRIA ${updatedAcc.nickname}!`
     );
     return { ok: true };
   };
@@ -782,6 +1002,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const logout = () => {
     try {
+      localStorage.setItem(SESSION_ENDED_KEY, '1');
       localStorage.removeItem(CURRENT_USER_KEY);
     } catch {
       // ignore
@@ -794,13 +1015,18 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(
       lang === 'id'
-        ? 'Berhasil Keluar. Sampai Jumpa Lagi, ABHYUDAYAN!'
-        : 'Logged Out Successfully. See You Again, ABHYUDAYAN!'
+        ? 'Berhasil Keluar. Sampai Jumpa Lagi, KSATRIA!'
+        : 'Logged Out Successfully. See You Again, KSATRIA!'
     );
   };
 
   // Stage 1 Quick Join -> starts new registration draft with 101 ABH, opens Dashboard + Stage 2 Profile Modal
-  const joinAsAbhyudayan = (customName?: string) => {
+  const joinAsKsatria = (customName?: string) => {
+    try {
+      localStorage.removeItem(SESSION_ENDED_KEY);
+    } catch {
+      // ignore
+    }
     const draft = createDraftSignupAccount(accounts, customName);
     setCurrentUserEmail(null);
     setPendingAccount(draft);
@@ -821,7 +1047,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const saveProfile = (
-    updated: AbhyudayanProfile
+    updated: KsatriaProfile
   ): {
     ok: boolean;
     bonusAwarded: boolean;
@@ -843,7 +1069,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       !updated.regency.trim() ||
       !updated.province.trim() ||
       !updated.occupation.trim() ||
-      !updated.abhyudayanRole.trim() ||
+      !updated.ksatriaRole.trim() ||
       !pinOk
     ) {
       return {
@@ -895,9 +1121,10 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ? Number((activeAccount.balanceAbh + 5).toFixed(2))
       : activeAccount.balanceAbh;
 
-    const finalizedAccount: AbhyudayanAccount = {
+    const finalizedAccount: KsatriaAccount = {
       ...activeAccount,
       ...updated,
+      isFounder: activeAccount.isFounder || activeAccount.digitalSoulId === FOUNDER_DS_ID,
       fullName: updated.fullName.trim(),
       nickname: cleanNickname,
       email: cleanEmail,
@@ -919,6 +1146,11 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         : activeAccount.balanceHistory,
     };
 
+    try {
+      localStorage.removeItem(SESSION_ENDED_KEY);
+    } catch {
+      // ignore
+    }
     setAccounts((prev) => {
       const existsIdx = prev.findIndex(
         (a) => a.digitalSoulId === finalizedAccount.digitalSoulId
@@ -933,20 +1165,24 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setCurrentUserEmail(finalizedAccount.email);
     setShowCompleteProfileModal(false);
 
+    const actorDisplay = finalizedAccount.isFounder
+      ? `${formatKsatriaCode(finalizedAccount.digitalSoulId)} - ${cleanNickname}`
+      : cleanNickname;
+
     if (firstTimeVerification) {
       appendScanTransaction({
         category: 'wallet',
-        tags: ['abhyudayan'],
-        titleId: `Verifikasi Profil ABHYUDAYAN (${cleanNickname} · ${finalizedAccount.village}, ${finalizedAccount.regency}) +5 ABH`,
-        titleEn: `ABHYUDAYAN Profile Verification (${cleanNickname} · ${finalizedAccount.village}, ${finalizedAccount.regency}) +5 ABH`,
-        from: 'Program Verifikasi ABHYUDAYAN',
-        to: cleanNickname,
+        tags: ['ksatria'],
+        titleId: `Verifikasi Profil KSATRIA (${actorDisplay} · ${finalizedAccount.village}, ${finalizedAccount.regency}) +5 ABH`,
+        titleEn: `KSATRIA Profile Verification (${actorDisplay} · ${finalizedAccount.village}, ${finalizedAccount.regency}) +5 ABH`,
+        from: 'Program Verifikasi KSATRIA',
+        to: actorDisplay,
         amountAbh: 5,
         signedLabel: '+5 ABH',
         citizenShareAbh: 4.95,
         genesisFeeAbh: 0.05,
         feeAbh: 0,
-        verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Digital Soul',
+        verifiedByLayer: 'Terverifikasi KSATRIA · Digital Soul',
       });
       showToast(
         lang === 'id'
@@ -956,8 +1192,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } else {
       showToast(
         lang === 'id'
-          ? 'Profil ABHYUDAYAN berhasil diperbarui!'
-          : 'ABHYUDAYAN Profile successfully updated!'
+          ? 'Profil KSATRIA berhasil diperbarui!'
+          : 'KSATRIA Profile successfully updated!'
       );
     }
 
@@ -974,8 +1210,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setShowLoginModal(true);
     showToast(
       lang === 'id'
-        ? 'Silakan Masuk ke akun ABHYUDAYAN kamu terlebih dahulu.'
-        : 'Please sign in to your ABHYUDAYAN account first.'
+        ? 'Silakan Masuk ke akun KSATRIA kamu terlebih dahulu.'
+        : 'Please sign in to your KSATRIA account first.'
     );
     return false;
   };
@@ -1009,7 +1245,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'wallet',
-      tags: ['abhyudayan', 'ubi'],
+      tags: ['ksatria', 'ubi'],
       titleId: reachedSeven
         ? `UBI Harian +1 ABH & Bonus Streak 7 Hari +7 ABH`
         : `UBI Harian +1 ABH (Streak Hari ke-${nextStreak})`,
@@ -1017,13 +1253,13 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ? `Daily UBI +1 ABH & 7-Day Streak Bonus +7 ABH`
         : `Daily UBI +1 ABH (Streak Day ${nextStreak})`,
       from: 'Kolam UBI 40% Dunia',
-      to: citizenName,
+      to: scanActorName,
       amountAbh: reward,
       signedLabel: `+${reward} ABH`,
       citizenShareAbh: Number((reward * 0.99).toFixed(2)),
       genesisFeeAbh: Number((reward * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Autonomous SI',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Autonomous SI',
     });
 
     showToast(
@@ -1040,7 +1276,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const simulateReferralJoin = (friendName?: string) => {
     if (!ensureActiveSessionForMutation()) return;
     const newFriendNum = referralCount + 2;
-    const friendLabel = friendName?.trim() || `ABHYUDAYAN #00${newFriendNum + 9}`;
+    const friendLabel = friendName?.trim() || `KSATRIA #00${newFriendNum + 9}`;
     updateActiveAccount((acc) => {
       const nextBal = Number((acc.balanceAbh + 5).toFixed(2));
       return {
@@ -1054,23 +1290,23 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'wallet',
-      tags: ['abhyudayan'],
-      titleId: `Bonus Referral ABHYUDAYAN (+5 ABH untuk ${citizenName} & ${friendLabel})`,
-      titleEn: `ABHYUDAYAN Referral Bonus (+5 ABH for ${citizenName} & ${friendLabel})`,
-      from: 'Program Pertumbuhan ABHYUDAN',
-      to: `${citizenName} & ${friendLabel}`,
+      tags: ['ksatria'],
+      titleId: `Bonus Referral KSATRIA (+5 ABH untuk ${scanActorName} & ${friendLabel})`,
+      titleEn: `KSATRIA Referral Bonus (+5 ABH for ${scanActorName} & ${friendLabel})`,
+      from: 'Program Pertumbuhan ABHYUDAYA',
+      to: `${scanActorName} & ${friendLabel}`,
       amountAbh: 5,
       signedLabel: '+5 ABH',
       citizenShareAbh: 4.95,
       genesisFeeAbh: 0.05,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Referral',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Referral',
     });
 
     showToast(
       lang === 'id'
-        ? `Bonus Referral ABHYUDAYAN! Anda & ${friendLabel} sama-sama mendapat +5 ABH.`
-        : `ABHYUDAYAN Referral Bonus! You & ${friendLabel} each received +5 ABH.`
+        ? `Bonus Referral KSATRIA! Anda & ${friendLabel} sama-sama mendapat +5 ABH.`
+        : `KSATRIA Referral Bonus! You & ${friendLabel} each received +5 ABH.`
     );
   };
 
@@ -1087,17 +1323,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     updateBalance(-amount);
     appendScanTransaction({
       category: 'wallet',
-      tags: ['abhyudayan'],
+      tags: ['ksatria'],
       titleId: `Kirim ${amount} ABH ke ${recipient.trim()}${note ? ` (${note})` : ''}`,
       titleEn: `Send ${amount} ABH to ${recipient.trim()}${note ? ` (${note})` : ''}`,
-      from: citizenName,
+      from: scanActorName,
       to: recipient.trim(),
       amountAbh: amount,
       signedLabel: `-${amount} ABH`,
       citizenShareAbh: Number((amount * 0.99).toFixed(2)),
       genesisFeeAbh: Number((amount * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Fee 0',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Fee 0',
     });
     showToast(
       lang === 'id'
@@ -1136,23 +1372,23 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'market',
-      tags: ['abhyudayan', 'petani'],
+      tags: ['ksatria', 'petani'],
       titleId: `Beli ${product.titleId} ke ${product.sellerName} -${product.priceAbh} ABH`,
       titleEn: `Buy ${product.titleEn} from ${product.sellerName} -${product.priceAbh} ABH (${buyerCountry})`,
-      from: citizenName,
+      from: scanActorName,
       to: product.sellerName,
       amountAbh: product.priceAbh,
       signedLabel: `-${product.priceAbh} ABH`,
       citizenShareAbh: Number((product.priceAbh * 0.99).toFixed(2)),
       genesisFeeAbh: Number((product.priceAbh * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Toko Petani',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Toko Petani',
     });
 
     showToast(
       lang === 'id'
-        ? `Terima kasih ABHYUDAYAN! ${product.sellerName} menerima ${product.priceAbh} ABH langsung tanpa tengkulak.`
-        : `Thank you ABHYUDAYAN! Farmer received ${product.priceAbh} ABH directly with zero middlemen.`
+        ? `Terima kasih KSATRIA! ${product.sellerName} menerima ${product.priceAbh} ABH langsung tanpa tengkulak.`
+        : `Thank you KSATRIA! Farmer received ${product.priceAbh} ABH directly with zero middlemen.`
     );
     return true;
   };
@@ -1216,17 +1452,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'market',
-      tags: ['abhyudayan', 'petani'],
+      tags: ['ksatria', 'petani'],
       titleId: `Checkout Keranjang Petani (${summaryId}) -${totalAbh} ABH`,
       titleEn: `Farmer Cart Checkout (${summaryEn}) -${totalAbh} ABH (${buyerCountry})`,
-      from: citizenName,
+      from: scanActorName,
       to: sellerLabel,
       amountAbh: totalAbh,
       signedLabel: `-${totalAbh} ABH`,
       citizenShareAbh: Number((totalAbh * 0.99).toFixed(2)),
       genesisFeeAbh: Number((totalAbh * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Keranjang Petani',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Keranjang Petani',
     });
 
     showToast(
@@ -1263,20 +1499,20 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'market',
-      tags: ['abhyudayan', 'petani'],
+      tags: ['ksatria', 'petani'],
       titleId: 'Bayar QR Petani: Beras ke Kelompok Tani Subak Nusantara -2 ABH',
       titleEn: 'QR Farmer Pay: Rice to Kelompok Tani Subak Nusantara -2 ABH',
-      from: citizenName,
+      from: scanActorName,
       to: 'Kelompok Tani Subak Nusantara',
       amountAbh: 2,
       signedLabel: '-2 ABH',
       citizenShareAbh: 1.98,
       genesisFeeAbh: 0.02,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · QR Bayar',
+      verifiedByLayer: 'Terverifikasi KSATRIA · QR Bayar',
     });
 
-    showToast('Terima kasih ABHYUDAYAN! Petani menerima 2 ABH langsung tanpa tengkulak.');
+    showToast('Terima kasih KSATRIA! Petani menerima 2 ABH langsung tanpa tengkulak.');
     return true;
   };
 
@@ -1316,17 +1552,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
     appendScanTransaction({
       category: 'health',
-      tags: ['abhyudayan'],
+      tags: ['ksatria'],
       titleId: `Simpan Diagnosa AI Gratis (${found.symptomInput}) — Fee 0`,
       titleEn: `Save Free AI Diagnosis (${found.symptomInput}) — Fee 0`,
       from: 'Dana Kesehatan Dunia 15%',
-      to: citizenName,
+      to: scanActorName,
       amountAbh: 0,
       signedLabel: '0 ABH (Gratis)',
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Health AI',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Health AI',
     });
     showToast(
       lang === 'id'
@@ -1340,16 +1576,16 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (score < 2) {
       showToast(
         lang === 'id'
-          ? `Skor kuis ${score}/3. Jawab minimal 2 soal benar untuk meraih +2 ABH dan Sertifikat ABHYUDAN.`
-          : `Quiz score ${score}/3. Answer at least 2 correctly to earn +2 ABH and your ABHYUDAYAN Certificate.`
+          ? `Skor kuis ${score}/3. Jawab minimal 2 soal benar untuk meraih +2 ABH dan Sertifikat KSATRIA.`
+          : `Quiz score ${score}/3. Answer at least 2 correctly to earn +2 ABH and your KSATRIA Certificate.`
       );
       return false;
     }
     if (earnedCertificates.includes(course.id)) {
       showToast(
         lang === 'id'
-          ? 'Sertifikat ABHYUDAYAN untuk kelas ini sudah Anda miliki.'
-          : 'You already earned the ABHYUDAYAN Certificate for this course.'
+          ? 'Sertifikat KSATRIA untuk kelas ini sudah Anda miliki.'
+          : 'You already earned the KSATRIA Certificate for this course.'
       );
       return true;
     }
@@ -1366,23 +1602,23 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'edu',
-      tags: ['abhyudayan'],
-      titleId: `Lulus Kuis & Sertifikat ABHYUDAYAN: ${course.titleId} (+2 ABH)`,
-      titleEn: `Passed Quiz & ABHYUDAYAN Certificate: ${course.titleEn} (+2 ABH)`,
+      tags: ['ksatria'],
+      titleId: `Lulus Kuis & Sertifikat KSATRIA: ${course.titleId} (+2 ABH)`,
+      titleEn: `Passed Quiz & KSATRIA Certificate: ${course.titleEn} (+2 ABH)`,
       from: 'Dana Pendidikan Dunia 15%',
-      to: citizenName,
+      to: scanActorName,
       amountAbh: 2,
       signedLabel: '+2 ABH',
       citizenShareAbh: 1.98,
       genesisFeeAbh: 0.02,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Edu',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Edu',
     });
 
     showToast(
       lang === 'id'
-        ? `Selamat ABHYUDAYAN! Anda lulus kuis (${score}/3), dapat +2 ABH & Sertifikat tercatat di SCAN.`
-        : `Congrats ABHYUDAYAN! Quiz passed (${score}/3), +2 ABH & Certificate logged on SCAN.`
+        ? `Selamat KSATRIA! Anda lulus kuis (${score}/3), dapat +2 ABH & Sertifikat tercatat di SCAN.`
+        : `Congrats KSATRIA! Quiz passed (${score}/3), +2 ABH & Certificate logged on SCAN.`
     );
     return true;
   };
@@ -1392,8 +1628,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (votedChoices[proposalId]) {
       showToast(
         lang === 'id'
-          ? 'Aturan 1 ABHYUDAYAN = 1 Suara: Anda sudah memilih pada voting ini.'
-          : '1 ABHYUDAYAN = 1 Vote rule: You have already voted on this proposal.'
+          ? 'Aturan 1 KSATRIA = 1 Suara: Anda sudah memilih pada voting ini.'
+          : '1 KSATRIA = 1 Vote rule: You have already voted on this proposal.'
       );
       return;
     }
@@ -1429,17 +1665,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'governance',
-      tags: ['abhyudayan'],
-      titleId: `Vote ABHYUDAYAN (${chosenLabel}): ${target.titleId}`,
-      titleEn: `ABHYUDAYAN Vote (${chosenLabel}): ${target.titleEn}`,
-      from: citizenName,
+      tags: ['ksatria'],
+      titleId: `Vote KSATRIA (${chosenLabel}): ${target.titleId}`,
+      titleEn: `KSATRIA Vote (${chosenLabel}): ${target.titleEn}`,
+      from: scanActorName,
       to: 'Kontrak Eksekusi AOI Lapis 8',
       amountAbh: 0,
       signedLabel: '1 Suara Sah',
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Governance',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Governance',
     });
 
     showToast(
@@ -1468,8 +1704,8 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       mode: 'binary',
       votesYes: 1,
       votesNo: 0,
-      executedStatusId: 'Voting Live · Terbuka untuk ABHYUDAYAN',
-      executedStatusEn: 'Live Vote · Open for ABHYUDAYAN',
+      executedStatusId: 'Voting Live · Terbuka untuk KSATRIA',
+      executedStatusEn: 'Live Vote · Open for KSATRIA',
     };
     setProposals((prev) => [newProp, ...prev]);
     updateActiveAccount((acc) => ({
@@ -1478,17 +1714,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }));
     appendScanTransaction({
       category: 'governance',
-      tags: ['abhyudayan'],
+      tags: ['ksatria'],
       titleId: `Ajukan Voting Baru: ${newProp.titleId}`,
       titleEn: `New Ballot Proposed: ${newProp.titleEn}`,
-      from: citizenName,
+      from: scanActorName,
       to: 'Dewan Publik ABHYUDAYA',
       amountAbh: 0,
       signedLabel: 'Proposal Aktif',
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Governance',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Governance',
     });
     showToast(
       lang === 'id'
@@ -1515,7 +1751,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'public',
-      tags: ['abhyudayan'],
+      tags: ['ksatria'],
       titleId: `Siklus AI Lapis ${layerLevel} (${layerCode}): ${simResult.impactMetric}`,
       titleEn: `AI Cycle Layer ${layerLevel} (${layerCode}): ${simResult.impactMetric}`,
       from: `Node ${layerCode} Lapis ${layerLevel}`,
@@ -1525,7 +1761,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: 9.9,
       genesisFeeAbh: 0.1,
       feeAbh: 0,
-      verifiedByLayer: `Terverifikasi ABHYUDAYAN · ${layerCode}`,
+      verifiedByLayer: `Terverifikasi KSATRIA · ${layerCode}`,
     });
     showToast(
       lang === 'id'
@@ -1551,7 +1787,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'public',
-      tags: ['abhyudayan', 'petani'],
+      tags: ['ksatria', 'petani'],
       titleId: `Distribusi OI Lapis 4: ${params.amount} ${unit} (${params.surplusRegion} → ${params.deficitRegion})`,
       titleEn: `Layer 4 OI Dispatch: ${params.amount} ${unit} (${params.surplusRegion} → ${params.deficitRegion})`,
       from: params.surplusRegion,
@@ -1561,7 +1797,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: Number((Math.max(1, Math.round(params.amount / 10)) * 0.99).toFixed(2)),
       genesisFeeAbh: Number((Math.max(1, Math.round(params.amount / 10)) * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Lapis 4 OI',
+      verifiedByLayer: 'Terverifikasi KSATRIA · Lapis 4 OI',
     });
 
     showToast(
@@ -1624,21 +1860,46 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  // Dynamic leaderboard keeping active citizen live at #1 with current stats!
-  const leaderboard: LeaderboardEntry[] = INITIAL_LEADERBOARD.map((entry) =>
-    entry.isCurrentUser
-      ? {
-          ...entry,
-          name: citizenName,
-          digitalSoulId,
-          region: profile.regency ? `${profile.village}, ${profile.regency}` : entry.region,
-          balanceAbh,
-          ubiDays: streakDays,
-          farmerHelpCount,
-          referralsCount: referralCount,
-        }
-      : entry
-  );
+  // Dynamic leaderboard keeping Founder #001 at #1 and highlighting active logged-in KSATRIA!
+  const founderAccRecord =
+    accounts.find((a) => a.digitalSoulId === FOUNDER_DS_ID || a.isFounder) ?? FOUNDER_SEED_ACCOUNT;
+
+  const leaderboard: LeaderboardEntry[] = INITIAL_LEADERBOARD.map((entry) => {
+    if (entry.rank === 1) {
+      const isActiveFounder = activeAccount.digitalSoulId === founderAccRecord.digitalSoulId;
+      return {
+        ...entry,
+        name: `${formatKsatriaCode(founderAccRecord.digitalSoulId)} - ${founderAccRecord.nickname || 'KOSASIH'}`,
+        digitalSoulId: founderAccRecord.digitalSoulId,
+        region: founderAccRecord.regency
+          ? `${founderAccRecord.village || 'Luragung'} · ${founderAccRecord.regency}, ${founderAccRecord.province || 'Jawa Barat'}`
+          : entry.region,
+        balanceAbh: founderAccRecord.balanceAbh,
+        ubiDays: founderAccRecord.streakDays,
+        farmerHelpCount: founderAccRecord.farmerHelpCount,
+        referralsCount: founderAccRecord.referralCount,
+        isCurrentUser: isActiveFounder,
+        isFounder: true,
+      };
+    }
+
+    if (entry.digitalSoulId === activeAccount.digitalSoulId) {
+      return {
+        ...entry,
+        name: `${ksatriaCode}${citizenName !== ksatriaCode ? ` - ${citizenName}` : ''}`,
+        digitalSoulId,
+        region: profile.regency ? `${profile.village}, ${profile.regency}` : entry.region,
+        balanceAbh,
+        ubiDays: streakDays,
+        farmerHelpCount,
+        referralsCount: referralCount,
+        isCurrentUser: true,
+        isFounder: false,
+      };
+    }
+
+    return { ...entry, isCurrentUser: false, isFounder: false };
+  });
 
   return (
     <AbhyudayaContext.Provider
@@ -1675,11 +1936,14 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setupQuickPinForSession,
         logout,
         digitalSoulId,
+        ksatriaCode,
+        isFounder,
         citizenName,
+        scanActorName,
         profile,
         showCompleteProfileModal,
         setShowCompleteProfileModal,
-        joinAsAbhyudayan,
+        joinAsKsatria,
         saveProfile,
         verifyTransactionPin,
         balanceAbh,

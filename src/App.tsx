@@ -68,8 +68,8 @@ const AbhyudayaRoot: React.FC = () => {
                 </span>
                 <span className="font-semibold text-amber-800">
                   {lang === 'id'
-                    ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru.'
-                    : 'Not Pioneers. We are ABHYUDAYAN - Builders of a New Civilization.'}
+                    ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
+                    : 'Not Pioneers. We are KSATRIA - Builders of a New Civilization.'}
                 </span>
               </div>
               <p>

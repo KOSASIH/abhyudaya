@@ -16,7 +16,7 @@ export const ScanTab: React.FC = () => {
 
   const filterButtons: { id: ScanFilter; labelId: string; labelEn: string }[] = [
     { id: 'all', labelId: 'Semua', labelEn: 'All' },
-    { id: 'abhyudayan', labelId: 'ABHYUDAYAN', labelEn: 'ABHYUDAYAN' },
+    { id: 'ksatria', labelId: 'KSATRIA', labelEn: 'KSATRIA' },
     { id: 'petani', labelId: 'Petani', labelEn: 'Farmers' },
     { id: 'ubi', labelId: 'UBI', labelEn: 'UBI' },
   ];
@@ -151,7 +151,7 @@ export const ScanTab: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={
-                  lang === 'id' ? 'Cari TX #001, beras, ABHYUDAYAN...' : 'Search TX #001, rice, ABHYUDAYAN...'
+                  lang === 'id' ? 'Cari TX #001, beras, KSATRIA...' : 'Search TX #001, rice, KSATRIA...'
                 }
                 className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
               />
@@ -285,7 +285,7 @@ export const ScanTab: React.FC = () => {
                   <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
                       <Lock className="w-3.5 h-3.5 shrink-0" />
-                      <span>{lang === 'id' ? 'Terverifikasi ABHYUDAYAN' : 'Verified ABHYUDAYAN'}</span>
+                      <span>{lang === 'id' ? 'Terverifikasi KSATRIA' : 'Verified KSATRIA'}</span>
                     </span>
                   </td>
                 </tr>
@@ -302,7 +302,7 @@ export const ScanTab: React.FC = () => {
               <ShieldCheck className="w-5 h-5 text-sky-700" />
               <div>
                 <h3 className="font-display text-lg font-bold text-slate-900">
-                  {selectedTx.txCode} · {lang === 'id' ? 'Terverifikasi ABHYUDAYAN' : 'Verified ABHYUDAYAN'}
+                  {selectedTx.txCode} · {lang === 'id' ? 'Terverifikasi KSATRIA' : 'Verified KSATRIA'}
                 </h3>
                 <p className="font-mono-tabular text-xs text-slate-500">{selectedTx.hash}</p>
               </div>

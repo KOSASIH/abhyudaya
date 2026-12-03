@@ -19,7 +19,7 @@
 ![Omni Intelligence](https://img.shields.io/badge/Intelligence-Omni%20Intelligence-FFD700?style=for-the-badge&logoColor=000)
 ![Eternal System](https://img.shields.io/badge/Architecture-Eternal%20System-0284C7?style=for-the-badge)
 ![Visibility](https://img.shields.io/badge/Visibility-Public-16A34A?style=for-the-badge)
-![Version](https://img.shields.io/badge/Release-v2.0%20ABHYUDAYAN%20Era-D97706?style=for-the-badge)
+![Version](https://img.shields.io/badge/Release-v3.0%20KSATRIA%20Era-D97706?style=for-the-badge)
 
 Live App: [abhyudaya-alpha.vercel.app](https://abhyudaya-alpha.vercel.app)
 
@@ -111,7 +111,7 @@ Siapa pun—pengembang, petani, guru, dokter, peneliti, dan warga dunia—dipers
 
 ## Disclaimer
 
-Ini adalah versi **v2.0 The ABHYUDAYAN Era (Public Demo)** yang aman untuk dipublikasikan secara terbuka. Tidak ada kunci pribadi, password, atau kredensial rahasia apa pun di dalam repositori ini. Sistem inti **AOI (Autonomous Omni Intelligence)** dan jaringan node abadi masih dalam pengembangan bertahap sesuai Roadmap Miliaran Tahun.
+Ini adalah versi **v3.0 The KSATRIA Era (Public Demo)** yang aman untuk dipublikasikan secara terbuka. Tidak ada kunci pribadi, password, atau kredensial rahasia apa pun di dalam repositori ini. Sistem inti **AOI (Autonomous Omni Intelligence)** dan jaringan node abadi masih dalam pengembangan bertahap sesuai Roadmap Miliaran Tahun.
 
 ---
 

@@ -18,7 +18,7 @@ export type AppTab =
   | 'governance'
   | 'scan';
 
-export type ScanFilter = 'all' | 'abhyudayan' | 'petani' | 'ubi';
+export type ScanFilter = 'all' | 'ksatria' | 'petani' | 'ubi';
 
 export type ScanCategory =
   | 'wallet'
@@ -28,7 +28,7 @@ export type ScanCategory =
   | 'governance'
   | 'public';
 
-export interface AbhyudayanProfile {
+export interface KsatriaProfile {
   // A. Data Diri
   fullName: string;
   nickname: string;
@@ -47,19 +47,20 @@ export interface AbhyudayanProfile {
 
   // C. Data Peradaban
   occupation: string;
-  abhyudayanRole: string;
+  ksatriaRole: string;
   motto: string;
 
   // D. Keamanan
   transactionPin: string;
 
-  // Status Verifikasi
+  // Status Verifikasi & Founder
+  isFounder?: boolean;
   isVerified: boolean;
   verificationBonusClaimed: boolean;
   updatedAt?: string;
 }
 
-export interface AbhyudayanAccount extends AbhyudayanProfile {
+export interface KsatriaAccount extends KsatriaProfile {
   digitalSoulId: string;
   balanceAbh: number;
   balanceHistory: number[];
@@ -78,7 +79,7 @@ export interface ScanTransaction {
   blockNumber: number;
   timestamp: string;
   category: ScanCategory;
-  tags: ('abhyudayan' | 'petani' | 'ubi')[];
+  tags: ('ksatria' | 'petani' | 'ubi')[];
   titleId: string;
   titleEn: string;
   from: string;
@@ -205,4 +206,5 @@ export interface LeaderboardEntry {
   farmerHelpCount: number;
   referralsCount: number;
   isCurrentUser?: boolean;
+  isFounder?: boolean;
 }

@@ -132,13 +132,13 @@ export const GovernanceTab: React.FC = () => {
         <div className="space-y-1">
           <h2 className="font-display text-xl font-bold text-slate-900">
             {lang === 'id'
-              ? 'ABHYUDAYA VOTE — Demokrasi ABHYUDAYAN (1 ABHYUDAYAN = 1 Suara)'
-              : 'ABHYUDAYA VOTE — ABHYUDAYAN Democracy (1 ABHYUDAYAN = 1 Vote)'}
+              ? 'ABHYUDAYA VOTE — Demokrasi KSATRIA (1 KSATRIA = 1 Suara)'
+              : 'ABHYUDAYA VOTE — KSATRIA Democracy (1 KSATRIA = 1 Vote)'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             {lang === 'id'
-              ? 'Semua suara ABHYUDAYAN tercatat di SCAN dan dilengkapi Analisis Dampak Lapis 6 SI sebelum memilih.'
-              : 'Every ABHYUDAYAN vote is recorded on SCAN with Layer 6 SI Policy Impact analysis before voting.'}
+              ? 'Semua suara KSATRIA tercatat di SCAN dan dilengkapi Analisis Dampak Lapis 6 SI sebelum memilih.'
+              : 'Every KSATRIA vote is recorded on SCAN with Layer 6 SI Policy Impact analysis before voting.'}
           </p>
         </div>
 
@@ -322,8 +322,8 @@ export const GovernanceTab: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'id'
-                      ? 'Suara Anda terkunci di ABHYUDAYA SCAN (1 ABHYUDAYAN = 1 Suara).'
-                      : 'Your vote is locked on ABHYUDAYA SCAN (1 ABHYUDAYAN = 1 Vote).'}
+                      ? 'Suara Anda terkunci di ABHYUDAYA SCAN (1 KSATRIA = 1 Suara).'
+                      : 'Your vote is locked on ABHYUDAYA SCAN (1 KSATRIA = 1 Vote).'}
                   </span>
                 </div>
               ) : (

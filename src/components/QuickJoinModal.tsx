@@ -8,7 +8,7 @@ export const QuickJoinModal: React.FC = () => {
     showJoinModal,
     setShowJoinModal,
     setShowLoginModal,
-    joinAsAbhyudayan,
+    joinAsKsatria,
     accounts,
   } = useAbhyudaya();
 
@@ -16,14 +16,20 @@ export const QuickJoinModal: React.FC = () => {
 
   if (!showJoinModal) return null;
 
-  const nextNum = accounts.length + 1;
-  const nextDsId = `DS-ABHYUDAYAN-${String(nextNum).padStart(3, '0')}`;
+  const maxExistingNum = accounts.reduce((max, acc) => {
+    const m = acc.digitalSoulId.match(/(\d+)$/);
+    const n = m ? Number.parseInt(m[1], 10) : 0;
+    return Math.max(max, Number.isFinite(n) ? n : 0);
+  }, accounts.length);
+  const nextNum = Math.max(2, maxExistingNum + 1);
+  const numStr = String(nextNum).padStart(3, '0');
+  const nextDsId = `DS-KSATRIA-${numStr}`;
 
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const chosen = nameInput.trim();
     setNameInput('');
-    joinAsAbhyudayan(chosen);
+    joinAsKsatria(chosen);
   };
 
   return (
@@ -41,7 +47,7 @@ export const QuickJoinModal: React.FC = () => {
               id="quick-join-title"
               className="font-display text-xl font-extrabold text-slate-900 mt-0.5"
             >
-              {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Join as ABHYUDAYAN'}
+              {lang === 'id' ? 'Jadi KSATRIA - Gratis' : 'Join as KSATRIA'}
             </h3>
           </div>
           <button
@@ -64,15 +70,15 @@ export const QuickJoinModal: React.FC = () => {
           <div>
             <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
               {lang === 'id'
-                ? 'Nama Panggilan ABHYUDAYAN (Opsional)'
-                : 'Your ABHYUDAYAN Nickname (Optional)'}
+                ? 'Nama Panggilan KSATRIA (Opsional)'
+                : 'Your KSATRIA Nickname (Optional)'}
             </label>
             <input
               type="text"
               autoFocus
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
-              placeholder={`Contoh: Raka Luragung / ABHYUDAYAN #${String(nextNum).padStart(3, '0')}`}
+              placeholder={`Contoh: Raka Luragung / KSATRIA #${numStr}`}
               className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
             />
           </div>
@@ -81,7 +87,7 @@ export const QuickJoinModal: React.FC = () => {
             type="submit"
             className="w-full py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
           >
-            {lang === 'id' ? 'Masuk & Klaim Akses ABHYUDAYAN' : 'Enter & Activate ABHYUDAYAN'}
+            {lang === 'id' ? 'Masuk & Klaim Akses KSATRIA' : 'Enter & Activate KSATRIA'}
           </button>
         </form>
 
@@ -95,7 +101,7 @@ export const QuickJoinModal: React.FC = () => {
             className="text-xs sm:text-sm font-bold text-sky-800 hover:underline cursor-pointer py-1"
           >
             {lang === 'id'
-              ? 'Sudah punya akun (termasuk ABHYUDAYAN #001)? Masuk / Login'
+              ? 'Sudah punya akun (termasuk KSATRIA #001)? Masuk / Login'
               : 'Already have an account? Sign In'}
           </button>
         </div>

@@ -21,15 +21,15 @@ export const CompleteProfileModal: React.FC = () => {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              <span>TAHAP 2 · VERIFIKASI ABHYUDAYAN (+5 ABH)</span>
+              <span>TAHAP 2 · VERIFIKASI KSATRIA (+5 ABH)</span>
             </div>
             <h2
               id="complete-profile-title"
               className="font-display text-lg sm:text-2xl font-extrabold text-slate-900 leading-snug"
             >
               {lang === 'id'
-                ? 'Lengkapi Profil ABHYUDAYAN Kamu, Dapet +5 ABH & Jadi Terverifikasi ✅'
-                : 'Complete Your ABHYUDAYAN Profile, Get +5 ABH & Verified Status ✅'}
+                ? 'Lengkapi Profil KSATRIA Kamu, Dapet +5 ABH & Jadi Terverifikasi ✅'
+                : 'Complete Your KSATRIA Profile, Get +5 ABH & Verified Status ✅'}
             </h2>
           </div>
 

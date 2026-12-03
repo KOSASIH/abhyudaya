@@ -29,6 +29,8 @@ export const ProfileView: React.FC = () => {
   const {
     lang,
     digitalSoulId,
+    ksatriaCode,
+    isFounder,
     citizenName,
     profile,
     balanceAbh,
@@ -128,17 +130,32 @@ export const ProfileView: React.FC = () => {
                 {initials}
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <p className="font-mono-tabular text-xs font-bold text-sky-800">{digitalSoulId}</p>
-                <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-900">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                   {profile.fullName ? profile.fullName : citizenName}
                 </h1>
-                <p className="text-xs sm:text-sm text-slate-600 font-semibold">
-                  {lang === 'id' ? 'Panggilan:' : 'Nickname:'}{' '}
-                  <span className="text-slate-900">{profile.nickname || citizenName}</span>
-                  <span className="mx-2 text-slate-300">·</span>
-                  <span className="font-mono-tabular font-extrabold text-amber-800">{balanceAbh} ABH</span>
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-tabular text-xs sm:text-sm font-extrabold text-slate-900">
+                    {ksatriaCode}
+                  </span>
+                  {isFounder && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold text-slate-950 bg-gradient-to-r from-[#FFD700] via-amber-300 to-[#FFD700] border border-amber-500 shadow-[0_0_16px_rgba(255,215,0,0.65)]">
+                      👑 FOUNDER
+                    </span>
+                  )}
+                  <span className="text-slate-300">·</span>
+                  <span className="font-mono-tabular text-xs sm:text-sm font-extrabold text-amber-800">
+                    {balanceAbh} ABH
+                  </span>
+                </div>
+                {isFounder && (
+                  <div>
+                    <span className="inline-block px-3 py-1 rounded-lg text-xs font-extrabold text-amber-950 bg-amber-100/90 border border-amber-400 shadow-[0_0_12px_rgba(255,215,0,0.35)]">
+                      FOUNDER - Pendiri ABHYUDAYA
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -169,7 +186,7 @@ export const ProfileView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-50 border border-emerald-300 rounded-xl px-4 py-3 text-emerald-950">
               <div className="flex items-center gap-2.5 text-sm font-extrabold">
                 <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0" />
-                <span>✅ ABHYUDAYAN Terverifikasi</span>
+                <span>✅ KSATRIA Terverifikasi</span>
               </div>
               <span className="text-xs font-semibold text-emerald-800">
                 {lang === 'id'
@@ -203,11 +220,11 @@ export const ProfileView: React.FC = () => {
               <h2 className="font-display text-xl font-extrabold text-slate-900">
                 {profile.isVerified
                   ? lang === 'id'
-                    ? 'Edit Data Profil ABHYUDAYAN'
-                    : 'Edit ABHYUDAYAN Profile'
+                    ? 'Edit Data Profil KSATRIA'
+                    : 'Edit KSATRIA Profile'
                   : lang === 'id'
-                  ? 'Lengkapi Profil ABHYUDAYAN (+5 ABH Bonus Verifikasi)'
-                  : 'Complete ABHYUDAYAN Profile (+5 ABH Bonus)'}
+                  ? 'Lengkapi Profil KSATRIA (+5 ABH Bonus Verifikasi)'
+                  : 'Complete KSATRIA Profile (+5 ABH Bonus)'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                 {lang === 'id'
@@ -235,7 +252,7 @@ export const ProfileView: React.FC = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {renderField('Nama Lengkap (sesuai KTP)', profile.fullName)}
-                {renderField('Nama Panggilan ABHYUDAYAN', profile.nickname)}
+                {renderField('Nama Panggilan KSATRIA', profile.nickname)}
                 {renderField('Email', profile.email)}
                 {renderField('No WhatsApp / HP', profile.whatsapp)}
                 {renderField('Tanggal Lahir', profile.birthDate)}
@@ -270,7 +287,7 @@ export const ProfileView: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {renderField('Pekerjaan', profile.occupation)}
-                  {renderField('Peran di ABHYUDAYA', profile.abhyudayanRole)}
+                  {renderField('Peran di ABHYUDAYA', profile.ksatriaRole)}
                   <div className="sm:col-span-2">
                     {renderField('Tentang Saya / Motto Peradaban', profile.motto)}
                   </div>
@@ -410,7 +427,7 @@ export const ProfileView: React.FC = () => {
 
             {/* Privacy Note */}
             <p className="text-xs text-slate-500 text-center pt-1">
-              Data kamu hanya untuk verifikasi ABHYUDAYAN &amp; pengiriman manfaat. Tidak dibagikan ke pihak lain tanpa izin. Tercatat aman di SCAN.
+              Data kamu hanya untuk verifikasi KSATRIA &amp; pengiriman manfaat. Tidak dibagikan ke pihak lain tanpa izin. Tercatat aman di SCAN.
             </p>
           </div>
         )}

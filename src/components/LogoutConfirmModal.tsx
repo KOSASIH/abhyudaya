@@ -38,8 +38,8 @@ export const LogoutConfirmModal: React.FC = () => {
 
         <p className="text-sm text-slate-700 leading-relaxed">
           {lang === 'id'
-            ? 'Yakin mau keluar, ABHYUDAYAN? Saldo ABH kamu aman tersimpan. Kamu bisa login lagi kapanpun dengan Email & PIN.'
-            : 'Are you sure you want to log out, ABHYUDAYAN? Your ABH balance stays safely stored. You can sign back in anytime with Email & PIN.'}
+            ? 'Yakin mau keluar, KSATRIA? Saldo ABH kamu aman tersimpan. Kamu bisa login lagi kapanpun dengan Email & PIN.'
+            : 'Are you sure you want to log out, KSATRIA? Your ABH balance stays safely stored. You can sign back in anytime with Email & PIN.'}
         </p>
 
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-3 flex items-center justify-between text-xs font-bold text-emerald-950">

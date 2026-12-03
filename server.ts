@@ -114,7 +114,7 @@ async function startServer() {
     }
 
     const citizenSummary = [
-      `Nama ABHYUDAYAN: ${String(citizenContext.citizenName || 'ABHYUDAYAN #001').slice(0, 80)}`,
+      `Nama KSATRIA: ${String(citizenContext.citizenName || 'KSATRIA #001 - KOSASIH').slice(0, 80)}`,
       `Saldo: ${Number(citizenContext.balanceAbh || 101)} ABH (1 ABH = 1 Kg Beras + 1 L Air + 1 kWh Listrik)`,
       `Streak UBI: ${Number(citizenContext.streakDays || 3)} hari berturut-turut`,
       citizenContext.region ? `Wilayah: ${String(citizenContext.region).slice(0, 120)}` : '',
@@ -236,7 +236,7 @@ Aturan wajib:
     try {
       const response = await ai.models.generateContent({
         model: MODEL_ID,
-        contents: `Keluhan warga ABHYUDAYAN: "${symptomInput}".`,
+        contents: `Keluhan warga KSATRIA: "${symptomInput}".`,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction: `Anda adalah AHI Lapis 7 (Dokter AI Gratis ABHYUDAYA HEALTH). Gunakan bahasa ${
@@ -473,7 +473,7 @@ Aturan wajib:
     try {
       const response = await ai.models.generateContent({
         model: MODEL_ID,
-        contents: `Kelas: ${courseTitle}\nRingkasan Materi: ${lessonSummary}\nPertanyaan Murid ABHYUDAYAN: "${question}"`,
+        contents: `Kelas: ${courseTitle}\nRingkasan Materi: ${lessonSummary}\nPertanyaan Murid KSATRIA: "${question}"`,
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction: `Anda adalah Tutor AI Sekolah Dunia Gratis ABHYUDAYA EDU. Jawab dalam bahasa ${
@@ -522,7 +522,7 @@ Aturan wajib:
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction: `Anda adalah Lapis 6 Autonomous SI (Policy Impact Simulator ABHYUDAYA). Jawab dalam bahasa ${
             lang === 'id' ? 'Indonesia' : 'Inggris'
-          }. Berikan simulasi objektif manfaat jangka pendek dan jangka panjang bagi warga & petani sebelum mereka memilih (1 ABHYUDAYAN = 1 Suara).`,
+          }. Berikan simulasi objektif manfaat jangka pendek dan jangka panjang bagi warga & petani sebelum mereka memilih (1 KSATRIA = 1 Suara).`,
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,

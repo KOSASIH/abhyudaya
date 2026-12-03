@@ -45,8 +45,8 @@ export const LandingView: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs sm:text-sm font-semibold text-slate-800">
             {lang === 'id'
-              ? 'Peradaban Yang Makmur, Sejahtera, Damai dan Sentosa · v2.0 The ABHYUDAYAN Era'
-              : 'A Prosperous, Peaceful, Abundant Civilization · v2.0 The ABHYUDAYAN Era'}
+              ? 'Peradaban Yang Makmur, Sejahtera, Damai dan Sentosa · v3.0 The KSATRIA Era'
+              : 'A Prosperous, Peaceful, Abundant Civilization · v3.0 The KSATRIA Era'}
           </p>
 
           <div
@@ -100,8 +100,8 @@ export const LandingView: React.FC = () => {
 
           <p className="text-xs sm:text-sm font-bold tracking-wider text-sky-300">
             {lang === 'id'
-              ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru.'
-              : 'Not Pioneers. We Are ABHYUDAYAN - Builders of a New Civilization.'}
+              ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
+              : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
           </p>
 
           <h1
@@ -134,8 +134,8 @@ export const LandingView: React.FC = () => {
                 className="w-full sm:w-auto px-7 sm:px-9 py-4 sm:py-4.5 text-base sm:text-lg font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-2xl shadow-lg transition-transform active:scale-[0.99] cursor-pointer min-h-[54px]"
               >
                 {lang === 'id'
-                  ? 'Coba Gratis, Dapet 100 ABH - Jadi ABHYUDAYAN'
-                  : 'Try Free, Get 100 ABH - Become ABHYUDAYAN'}
+                  ? 'Coba Gratis, Dapet 100 ABH - Jadi KSATRIA'
+                  : 'Try Free, Get 100 ABH - Become KSATRIA'}
               </button>
             )}
 
@@ -185,7 +185,7 @@ export const LandingView: React.FC = () => {
             {lang === 'id' ? 'CARA KERJA DALAM 30 DETIK' : 'HOW IT WORKS IN 30 SECONDS'}
           </p>
           <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-slate-900 mt-1.5">
-            {lang === 'id' ? 'Tiga Langkah Menjadi ABHYUDAYAN' : 'Three Steps to Become ABHYUDAYAN'}
+            {lang === 'id' ? 'Tiga Langkah Menjadi KSATRIA' : 'Three Steps to Become KSATRIA'}
           </h2>
         </div>
 
@@ -195,12 +195,12 @@ export const LandingView: React.FC = () => {
               <UserCheck className="w-6 h-6" />
             </div>
             <h3 className="font-display text-lg sm:text-xl font-bold text-slate-900">
-              1. {lang === 'id' ? 'Jadi ABHYUDAYAN - Daftar gratis 10 detik' : 'Become ABHYUDAYAN - Free 10s signup'}
+              1. {lang === 'id' ? 'Jadi KSATRIA - Daftar gratis 10 detik' : 'Become KSATRIA - Free 10s signup'}
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
               {lang === 'id'
-                ? 'Langsung terima Digital Soul abadi (DS-ABHYUDAYAN-001) dan saldo awal tanpa biaya sepeser pun.'
-                : 'Instantly receive an eternal Digital Soul (DS-ABHYUDAYAN-001) and starting balance at zero cost.'}
+                ? 'Langsung terima Digital Soul abadi (DS-KSATRIA-001) dan saldo awal tanpa biaya sepeser pun.'
+                : 'Instantly receive an eternal Digital Soul (DS-KSATRIA-001) and starting balance at zero cost.'}
             </p>
           </div>
 
@@ -269,7 +269,7 @@ export const LandingView: React.FC = () => {
                     <span aria-hidden="true">·</span>
                     <span className="font-semibold text-emerald-700 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      Terverifikasi ABHYUDAYAN
+                      Terverifikasi KSATRIA
                     </span>
                   </div>
                   <p className="text-sm sm:text-base font-bold text-slate-900">
@@ -342,7 +342,7 @@ export const LandingView: React.FC = () => {
                 className="inline-flex items-center gap-2 px-5 py-3.5 text-sm font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 rounded-xl transition-colors cursor-pointer"
               >
                 <Trophy className="w-4 h-4" />
-                <span>{lang === 'id' ? 'Lihat Peringkat ABHYUDAYAN' : 'View ABHYUDAYAN Leaderboard'}</span>
+                <span>{lang === 'id' ? 'Lihat Peringkat KSATRIA' : 'View KSATRIA Leaderboard'}</span>
               </button>
             </div>
           </div>

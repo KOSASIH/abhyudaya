@@ -9,9 +9,9 @@ export const LeaderboardView: React.FC = () => {
   const [category, setCategory] = useState<LeaderboardCategory>('ubi');
 
   const sorted = [...leaderboard].sort((a, b) => {
-    if (a.isCurrentUser) return -1;
-    if (b.isCurrentUser) return 1;
-    if (category === 'ubi') return b.balanceAbh - a.balanceAbh || b.ubiDays - a.ubiDays;
+    if (category === 'ubi') {
+      return b.balanceAbh - a.balanceAbh || (a.isFounder ? -1 : b.isFounder ? 1 : 0) || b.ubiDays - a.ubiDays;
+    }
     if (category === 'petani') return b.farmerHelpCount - a.farmerHelpCount;
     return b.referralsCount - a.referralsCount;
   });
@@ -28,13 +28,13 @@ export const LeaderboardView: React.FC = () => {
   }[] = [
     { id: 'ubi', labelId: 'Paling Banyak UBI & Saldo', labelEn: 'Most UBI & Balance', icon: Coins },
     { id: 'petani', labelId: 'Paling Banyak Bantu Petani', labelEn: 'Most Farmer Support', icon: Sprout },
-    { id: 'referral', labelId: 'Paling Banyak Undang Teman', labelEn: 'Most Friends Invited', icon: Users },
+    { id: 'referral', labelId: 'Paling Banyak Undang KSATRIA', labelEn: 'Most KSATRIA Invited', icon: Users },
   ];
 
   const getMetricValue = (entry: (typeof sorted)[number]) => {
     if (category === 'ubi') return `${entry.balanceAbh} ABH · ${entry.ubiDays} ${lang === 'id' ? 'Hari' : 'Days'}`;
     if (category === 'petani') return `${entry.farmerHelpCount}x ${lang === 'id' ? 'Bantu Petani' : 'Farmer Orders'}`;
-    return `${entry.referralsCount} ${lang === 'id' ? 'Teman' : 'Friends'}`;
+    return `${entry.referralsCount} KSATRIA`;
   };
 
   return (
@@ -46,12 +46,12 @@ export const LeaderboardView: React.FC = () => {
               {lang === 'id' ? 'PERINGKAT KOMUNITAS GLOBAL' : 'GLOBAL COMMUNITY RANKING'}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-slate-900 mt-1">
-              {lang === 'id' ? 'Top 10 ABHYUDAYAN Teraktif' : 'Top 10 Most Active ABHYUDAYAN'}
+              {lang === 'id' ? 'Top 10 KSATRIA Teraktif' : 'Top 10 Most Active KSATRIA'}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
               {lang === 'id'
-                ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru.'
-                : 'Not Pioneers. We Are ABHYUDAYAN - Builders of a New Civilization.'}
+                ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
+                : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
             </p>
           </div>
           <button
@@ -110,6 +110,13 @@ export const LeaderboardView: React.FC = () => {
                   JUARA #{actualPosition}
                 </p>
                 <h2 className="font-display text-xl font-extrabold text-slate-900">{entry.name}</h2>
+                {entry.isFounder && (
+                  <div>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold text-slate-950 bg-gradient-to-r from-[#FFD700] via-amber-300 to-[#FFD700] border border-amber-500 shadow-[0_0_14px_rgba(255,215,0,0.55)]">
+                      👑 FOUNDER
+                    </span>
+                  </div>
+                )}
                 <p className="text-xs text-slate-500">{entry.region}</p>
                 <p className="font-mono-tabular text-lg font-extrabold text-sky-800 pt-1">
                   {getMetricValue(entry)}
@@ -125,7 +132,7 @@ export const LeaderboardView: React.FC = () => {
             <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
               <tr>
                 <th className="py-3.5 px-4 font-bold">#</th>
-                <th className="py-3.5 px-4 font-bold">ABHYUDAYAN</th>
+                <th className="py-3.5 px-4 font-bold">KSATRIA</th>
                 <th className="py-3.5 px-4 font-bold hidden sm:table-cell">
                   {lang === 'id' ? 'Wilayah' : 'Region'}
                 </th>
@@ -138,13 +145,24 @@ export const LeaderboardView: React.FC = () => {
               {sorted.map((entry, idx) => (
                 <tr
                   key={entry.digitalSoulId}
-                  className={entry.isCurrentUser ? 'bg-amber-50/70' : 'hover:bg-slate-50/70'}
+                  className={
+                    entry.isFounder || entry.isCurrentUser
+                      ? 'bg-amber-50/80'
+                      : 'hover:bg-slate-50/70'
+                  }
                 >
                   <td className="py-3.5 px-4 font-mono-tabular font-extrabold text-amber-800">
                     #{idx + 1}
                   </td>
                   <td className="py-3.5 px-4">
-                    <div className="font-bold text-slate-900">{entry.name}</div>
+                    <div className="flex flex-wrap items-center gap-2 font-bold text-slate-900">
+                      <span>{entry.name}</span>
+                      {entry.isFounder && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold text-slate-950 bg-gradient-to-r from-[#FFD700] to-amber-300 border border-amber-500 shadow-[0_0_12px_rgba(255,215,0,0.55)]">
+                          👑 FOUNDER
+                        </span>
+                      )}
+                    </div>
                     <div className="font-mono-tabular text-xs text-slate-500">
                       {entry.digitalSoulId}
                     </div>

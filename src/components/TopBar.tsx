@@ -27,6 +27,8 @@ export const TopBar: React.FC = () => {
     setMainView,
     openSuperAppTab,
     isLoggedIn,
+    isFounder,
+    ksatriaCode,
     citizenName,
     profile,
     balanceAbh,
@@ -121,7 +123,7 @@ export const TopBar: React.FC = () => {
                 onClick={() => setShowJoinModal(true)}
                 className="hidden sm:inline-flex items-center justify-center px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
               >
-                {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+                {lang === 'id' ? 'Jadi KSATRIA - Gratis' : 'Become KSATRIA - Free'}
               </button>
             </>
           ) : (
@@ -137,8 +139,9 @@ export const TopBar: React.FC = () => {
                   {initials}
                 </span>
                 <span className="text-left hidden sm:block">
-                  <span className="block text-xs font-extrabold text-slate-900 max-w-[120px] truncate leading-tight">
-                    {citizenName}
+                  <span className="flex items-center gap-1 text-xs font-extrabold text-slate-900 max-w-[140px] truncate leading-tight">
+                    <span className="truncate">{citizenName}</span>
+                    {isFounder && <span aria-hidden="true">👑</span>}
                   </span>
                   <span className="block font-mono-tabular text-[11px] font-bold text-emerald-800 leading-tight">
                     {balanceAbh} ABH
@@ -157,12 +160,19 @@ export const TopBar: React.FC = () => {
               {dropdownOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50"
+                  className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50"
                 >
-                  <div className="px-4 py-2.5 border-b border-slate-100">
-                    <p className="text-xs font-extrabold text-slate-900 truncate">{citizenName}</p>
-                    <p className="font-mono-tabular text-xs font-bold text-amber-800 mt-0.5">
-                      {balanceAbh} ABH
+                  <div className="px-4 py-2.5 border-b border-slate-100 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-slate-900 truncate">{citizenName}</p>
+                      {isFounder && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFD700] text-slate-950 shadow-[0_0_10px_rgba(255,215,0,0.55)] shrink-0">
+                          👑 FOUNDER
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-mono-tabular text-[11px] font-semibold text-sky-800">
+                      {ksatriaCode} · <span className="text-amber-800 font-bold">{balanceAbh} ABH</span>
                     </p>
                   </div>
 
@@ -273,7 +283,7 @@ export const TopBar: React.FC = () => {
                 }}
                 className="w-full text-center px-4 py-3.5 rounded-xl text-base font-extrabold bg-[#FFD700] text-slate-950 min-h-[48px]"
               >
-                {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+                {lang === 'id' ? 'Jadi KSATRIA - Gratis' : 'Become KSATRIA - Free'}
               </button>
             </div>
           ) : (

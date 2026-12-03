@@ -82,8 +82,8 @@ export const EduTab: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
             {lang === 'id'
-              ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat ABHYUDAYAN.'
-              : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus an ABHYUDAYAN Certificate.'}
+              ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat KSATRIA.'
+              : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus a KSATRIA Certificate.'}
           </p>
         </div>
         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 shrink-0">
@@ -246,8 +246,8 @@ export const EduTab: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-display text-base font-bold text-slate-900">
               {lang === 'id'
-                ? 'Kuis 3 Soal — Raih +2 ABH & Sertifikat ABHYUDAYAN'
-                : '3-Question Quiz — Earn +2 ABH & ABHYUDAYAN Certificate'}
+                ? 'Kuis 3 Soal — Raih +2 ABH & Sertifikat KSATRIA'
+                : '3-Question Quiz — Earn +2 ABH & KSATRIA Certificate'}
             </h4>
             {typeof lastScore === 'number' && (
               <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">
@@ -302,7 +302,7 @@ export const EduTab: React.FC = () => {
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Sertifikat ABHYUDAYAN Resmi' : 'Official ABHYUDAYAN Certificate'}</span>
+                  <span>{lang === 'id' ? 'Sertifikat KSATRIA Resmi' : 'Official KSATRIA Certificate'}</span>
                 </div>
                 <p className="font-display text-lg font-bold text-slate-900">
                   {citizenName} — {lang === 'id' ? activeCourse.titleId : activeCourse.titleEn}
@@ -326,8 +326,8 @@ export const EduTab: React.FC = () => {
             <span>
               {allAnswered
                 ? lang === 'id'
-                  ? 'Periksa Jawaban & Klaim +2 ABH + Sertifikat ABHYUDAYAN'
-                  : 'Submit Quiz & Claim +2 ABH + ABHYUDAYAN Certificate'
+                  ? 'Periksa Jawaban & Klaim +2 ABH + Sertifikat KSATRIA'
+                  : 'Submit Quiz & Claim +2 ABH + KSATRIA Certificate'
                 : lang === 'id'
                 ? `Jawab Semua 3 Soal Kuis (${Object.keys(courseAnswers).length}/3)`
                 : `Answer All 3 Questions (${Object.keys(courseAnswers).length}/3)`}

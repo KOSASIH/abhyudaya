@@ -33,7 +33,7 @@ export const LoginModal: React.FC = () => {
   const [newPin, setNewPin] = useState('');
   const [confirmNewPin, setConfirmNewPin] = useState('');
   const [showPin, setShowPin] = useState(false);
-  const [legacyAccountName, setLegacyAccountName] = useState('ABHYUDAYAN #001');
+  const [legacyAccountName, setLegacyAccountName] = useState('KSATRIA #001');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export const LoginModal: React.FC = () => {
 
     const matched = findAccountByIdentifier(identifier);
     if (matched && (!matched.transactionPin || !/^\d{4}$/.test(matched.transactionPin))) {
-      setLegacyAccountName(matched.nickname || 'ABHYUDAYAN #001');
+      setLegacyAccountName(matched.nickname || 'KSATRIA #001');
       setMode('first-pin');
       setNewPin('');
       setConfirmNewPin('');
@@ -83,7 +83,7 @@ export const LoginModal: React.FC = () => {
 
     const res = loginWithCredentials(identifier, pin);
     if (res.needsPinSetup) {
-      setLegacyAccountName(res.accountNickname || 'ABHYUDAYAN #001');
+      setLegacyAccountName(res.accountNickname || 'KSATRIA #001');
       setMode('first-pin');
       return;
     }
@@ -174,7 +174,7 @@ export const LoginModal: React.FC = () => {
             <div>
               <p className="text-xs font-extrabold text-amber-800">
                 {mode === 'login'
-                  ? 'AKSES AKUN ABHYUDAYAN'
+                  ? 'AKSES AKUN KSATRIA'
                   : mode === 'first-pin'
                   ? 'KEAMANAN AKUN LAMA'
                   : 'RESET PIN KEAMANAN'}
@@ -185,8 +185,8 @@ export const LoginModal: React.FC = () => {
               >
                 {mode === 'login'
                   ? lang === 'id'
-                    ? 'Selamat Datang Kembali, ABHYUDAYAN!'
-                    : 'Welcome Back, ABHYUDAYAN!'
+                    ? 'Selamat Datang Kembali, KSATRIA!'
+                    : 'Welcome Back, KSATRIA!'
                   : mode === 'first-pin'
                   ? lang === 'id'
                     ? 'Buat PIN 4 Digit Pertama Kali'
@@ -218,7 +218,7 @@ export const LoginModal: React.FC = () => {
               ? `Akun ${legacyAccountName} terdeteksi belum memiliki PIN keamanan. Buat PIN 4 Digit dulu untuk melindungi saldo ABH kamu.`
               : `Account ${legacyAccountName} does not have a PIN yet. Create a 4-digit PIN to protect your ABH balance.`
             : lang === 'id'
-            ? 'Masukkan Email atau No WhatsApp akun ABHYUDAYAN kamu lalu buat PIN 4 Digit baru.'
+            ? 'Masukkan Email atau No WhatsApp akun KSATRIA kamu lalu buat PIN 4 Digit baru.'
             : 'Enter your registered Email or WhatsApp and create a new 4-digit PIN.'}
         </p>
 
@@ -244,7 +244,7 @@ export const LoginModal: React.FC = () => {
                   setIdentifier(e.target.value);
                   if (errorMsg) setErrorMsg(null);
                 }}
-                placeholder="Contoh: raka@abhyudaya.id / 0812xxx / ABHYUDAYAN #001"
+                placeholder="Contoh: kosasihg88@gmail.com / 0812xxx / KSATRIA #001"
                 className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 focus:bg-white"
               />
             </div>
@@ -277,8 +277,8 @@ export const LoginModal: React.FC = () => {
               </div>
               <p className="text-[11px] text-slate-500 mt-1">
                 {lang === 'id'
-                  ? 'Jika akun ABHYUDAYAN #001 lama belum punya PIN, kosongkan PIN lalu klik Masuk untuk membuat PIN baru.'
-                  : 'Legacy ABHYUDAYAN #001 without a PIN will be guided to set a 4-digit PIN.'}
+                  ? 'Masukkan Email / No WhatsApp & PIN 4 Digit akun KSATRIA kamu.'
+                  : 'Enter your registered KSATRIA Email / WhatsApp & 4-digit PIN.'}
               </p>
             </div>
 
