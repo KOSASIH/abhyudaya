@@ -7,9 +7,11 @@ const README_SNIPPET = `# ☀️ ABHYUDAYA — ABHYUDAYA SABHYATA
 
 > "Peradaban Yang Makmur, Sejahtera, Damai dan Sentosa - Untuk Semua Makhluk, Untuk Selamanya."
 
-Badges: Web4 | Omni Intelligence | Eternal System | Public | v1.0 Genesis
+Badges: Web4 | Omni Intelligence | Eternal System | Public | v2.0 The ABHYUDAYAN Era
 
 ABHYUDAYA bukan sekedar aplikasi — ini adalah cetak biru peradaban digital yang hidup untuk menghapus kemiskinan, kelaparan, dan korupsi melalui 8 Lapis Kecerdasan, mata uang ABH berjaminan aset nyata (1 ABH = 1 Kg Beras + 1 L Air Bersih + 1 kWh Listrik), serta ketahanan operasional miliaran tahun.
+
+Live Website: https://abhyudaya-alpha.vercel.app
 
 ## Cara Install & Jalankan
 git clone https://github.com/abhyudaya-sabhyata/abhyudaya.git
@@ -46,7 +48,7 @@ export const GitHubPublicView: React.FC = () => {
               <span aria-hidden="true">·</span>
               <span className="font-semibold text-emerald-700">PUBLIC REPOSITORY</span>
               <span aria-hidden="true">·</span>
-              <span>v1.0 Genesis</span>
+              <span>v2.0 The ABHYUDAYAN Era</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
               {lang === 'id'
@@ -123,7 +125,7 @@ export const GitHubPublicView: React.FC = () => {
               </div>
 
               <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-xs text-amber-950">
-                <strong>Disclaimer:</strong> Ini adalah versi <strong>v1.0 Genesis Public Demo</strong>. Sistem inti AOI dan jaringan node abadi masih dalam pengembangan bertahap sesuai Roadmap Miliaran Tahun.
+                <strong>Disclaimer:</strong> Ini adalah versi <strong>v2.0 The ABHYUDAYAN Era (Public Demo)</strong>. Sistem inti AOI dan jaringan node abadi masih dalam pengembangan bertahap sesuai Roadmap Miliaran Tahun.
               </div>
             </div>
           </div>

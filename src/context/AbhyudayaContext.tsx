@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   INITIAL_EDU_COURSES,
+  INITIAL_LEADERBOARD,
   INITIAL_MARKET_PRODUCTS,
   INITIAL_PROPOSALS,
   INITIAL_SCAN_TRANSACTIONS,
@@ -12,6 +13,7 @@ import {
   GovernanceProposal,
   HealthDiagnosisResult,
   Language,
+  LeaderboardEntry,
   MainView,
   MarketProduct,
   ScanTransaction,
@@ -34,13 +36,23 @@ interface AbhyudayaContextValue {
   aoiDailyMessageEn: string;
   activeNodes: number;
 
-  // Public Citizen Pioneer State (no private keys or secrets)
+  // ABHYUDAYAN #001 Identity & State (no private keys or secrets)
   digitalSoulId: string;
   citizenName: string;
-  isPioneerJoined: boolean;
-  joinAsPioneer: (customName?: string) => void;
+  joinAsAbhyudayan: (customName?: string) => void;
   balanceAbh: number;
-  ubiClaimedCount: number;
+  balanceHistory: number[];
+
+  // Viral Level 1 Features: Streak, Referral, Leaderboard, QR
+  streakDays: number;
+  claimedToday: boolean;
+  referralCode: string;
+  referralLink: string;
+  invitedFromRef: string | null;
+  referralCount: number;
+  farmerHelpCount: number;
+  leaderboard: LeaderboardEntry[];
+
   earnedCertificates: string[];
   votedChoices: Record<string, string>;
   healthHistory: HealthDiagnosisResult[];
@@ -53,12 +65,14 @@ interface AbhyudayaContextValue {
   dismissToast: () => void;
 
   // Interactive Actions (all auto-logged to ABHYUDAYA SCAN)
-  claimDailyUbi: () => void;
+  claimDailyUbi: (advanceStreakDay?: boolean) => void;
+  simulateReferralJoin: (friendName?: string) => void;
   sendAbh: (recipient: string, amount: number, note: string) => boolean;
-  buyMarketProduct: (product: MarketProduct, buyerCountry: string) => boolean;
+  buyMarketProduct: (product: MarketProduct, buyerCountry?: string) => boolean;
+  payFarmerViaQr: () => boolean;
   diagnoseSymptoms: (symptomInput: string) => HealthDiagnosisResult;
-  dispatchPrescription: (diagId: string) => void;
-  completeEduCourse: (course: EduCourse) => void;
+  saveHealthToScan: (diagId: string) => void;
+  completeEduQuiz: (course: EduCourse, score: number) => boolean;
   castGovernanceVote: (proposalId: string, optionOrBinary: string) => void;
   createGovernanceProposal: (title: string, region: string, budgetAbh: number, description: string) => void;
   triggerAoiRebalance: (layerLevel: number, layerCode: string) => void;
@@ -67,7 +81,7 @@ interface AbhyudayaContextValue {
 
 const AbhyudayaContext = createContext<AbhyudayaContextValue | null>(null);
 
-const STORAGE_KEY = 'abhyudaya_public_v1_genesis_state';
+const STORAGE_KEY = 'abhyudaya_v2_abhyudayan_state';
 
 function makePublicTxHash(): string {
   const chars = '0123456789abcdef';
@@ -83,9 +97,6 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     try {
       const saved = localStorage.getItem('abhyudaya_lang');
       if (saved === 'id' || saved === 'en') return saved;
-      if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('en')) {
-        return 'en';
-      }
     } catch {
       // ignore
     }
@@ -95,13 +106,36 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [mainView, setMainView] = useState<MainView>('landing');
   const [activeTab, setActiveTab] = useState<AppTab>('home');
 
-  // Exact Public Demo Counters
+  // Live metrics
   const [prosperousHumans, setProsperousHumans] = useState<number>(1245890);
   const [dailyTransactionsAbh, setDailyTransactionsAbh] = useState<number>(45678912);
 
-  const [citizenName, setCitizenName] = useState<string>('Pioneer Citizen #001');
-  const [isPioneerJoined, setIsPioneerJoined] = useState<boolean>(true);
+  // Check URL ?ref= parameter
+  const [invitedFromRef] = useState<string | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('ref');
+    } catch {
+      return null;
+    }
+  });
 
+  const [citizenName, setCitizenName] = useState<string>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.citizenName === 'string' && parsed.citizenName.trim()) {
+          return parsed.citizenName;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return 'ABHYUDAYAN #001';
+  });
+
+  // Initial preserved balance is 101 ABH!
   const [balanceAbh, setBalanceAbh] = useState<number>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -112,20 +146,64 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // ignore
     }
-    return 100;
+    return 101;
   });
 
-  const [ubiClaimedCount, setUbiClaimedCount] = useState<number>(() => {
+  const [balanceHistory, setBalanceHistory] = useState<number[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (typeof parsed.ubiClaimedCount === 'number') return parsed.ubiClaimedCount;
+        if (Array.isArray(parsed.balanceHistory) && parsed.balanceHistory.length > 0) {
+          return parsed.balanceHistory;
+        }
       }
     } catch {
       // ignore
     }
-    return 1;
+    return [97, 98, 99, 100, 101];
+  });
+
+  // Streak starts at 3 consecutive days filled in the 7-day calendar!
+  const [streakDays, setStreakDays] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.streakDays === 'number') return parsed.streakDays;
+      }
+    } catch {
+      // ignore
+    }
+    return 3;
+  });
+
+  const [claimedToday, setClaimedToday] = useState<boolean>(false);
+
+  const [referralCount, setReferralCount] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.referralCount === 'number') return parsed.referralCount;
+      }
+    } catch {
+      // ignore
+    }
+    return 3;
+  });
+
+  const [farmerHelpCount, setFarmerHelpCount] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.farmerHelpCount === 'number') return parsed.farmerHelpCount;
+      }
+    } catch {
+      // ignore
+    }
+    return 6;
   });
 
   const [earnedCertificates, setEarnedCertificates] = useState<string[]>(() => {
@@ -154,13 +232,15 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return {};
   });
 
+  const [marketProducts, setMarketProducts] = useState<MarketProduct[]>(INITIAL_MARKET_PRODUCTS);
   const [proposals, setProposals] = useState<GovernanceProposal[]>(INITIAL_PROPOSALS);
+
   const [transactions, setTransactions] = useState<ScanTransaction[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.transactions) && parsed.transactions.length > 0) {
+        if (Array.isArray(parsed.transactions) && parsed.transactions.length >= 6) {
           return parsed.transactions;
         }
       }
@@ -177,20 +257,19 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       role: 'assistant',
       text:
         lang === 'id'
-          ? 'Salam sejahtera. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI). Tanyakan apa saja tentang pangan, terjemahan bahasa, pendidikan gratis, atau ekonomi adil ABH.'
-          : 'Peace and prosperity. I am ABHYUDAYA ASSISTANT (Layer 1 AI). Ask anything about food reserves, language translation, free schooling, or fair ABH economics.',
+          ? 'Salam sejahtera ABHYUDAYAN #001. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI). Tanyakan apa saja tentang pangan, Toko Petani, Streak UBI, atau ekonomi ABH.'
+          : 'Peace and prosperity ABHYUDAYAN #001. I am ABHYUDAYA ASSISTANT (Layer 1 AI). Ask anything about food reserves, Farmers Market, UBI Streaks, or ABH.',
       timestamp: '00:00',
     },
   ]);
 
   const [lastToast, setLastToast] = useState<{ id: number; message: string } | null>(null);
-
   const showToast = (message: string) => setLastToast({ id: Date.now(), message });
   const dismissToast = () => setLastToast(null);
 
   useEffect(() => {
     if (!lastToast) return;
-    const t = window.setTimeout(() => setLastToast(null), 4500);
+    const t = window.setTimeout(() => setLastToast(null), 5000);
     return () => window.clearTimeout(t);
   }, [lastToast]);
 
@@ -207,26 +286,48 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          citizenName,
           balanceAbh,
-          ubiClaimedCount,
+          balanceHistory: balanceHistory.slice(-12),
+          streakDays,
+          referralCount,
+          farmerHelpCount,
           earnedCertificates,
           votedChoices,
-          transactions: transactions.slice(0, 50),
+          transactions: transactions.slice(0, 60),
         })
       );
     } catch {
       // ignore
     }
-  }, [balanceAbh, ubiClaimedCount, earnedCertificates, votedChoices, transactions]);
+  }, [
+    citizenName,
+    balanceAbh,
+    balanceHistory,
+    streakDays,
+    referralCount,
+    farmerHelpCount,
+    earnedCertificates,
+    votedChoices,
+    transactions,
+  ]);
 
   // Live planetary heartbeat
   useEffect(() => {
     const timer = window.setInterval(() => {
       setProsperousHumans((p) => p + Math.floor(Math.random() * 3) + 1);
-      setDailyTransactionsAbh((p) => p + Math.floor(Math.random() * 18) + 4);
-    }, 1800);
+      setDailyTransactionsAbh((p) => p + Math.floor(Math.random() * 14) + 3);
+    }, 2000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const updateBalance = (delta: number) => {
+    setBalanceAbh((prev) => {
+      const next = Number((prev + delta).toFixed(2));
+      setBalanceHistory((hist) => [...hist.slice(-9), next]);
+      return next;
+    });
+  };
 
   const appendScanTransaction = (
     tx: Omit<
@@ -241,7 +342,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       minute: '2-digit',
       second: '2-digit',
     });
-    const nextBlock = (transactions[0]?.blockNumber ?? 1000003) + 1;
+    const nextBlock = (transactions[0]?.blockNumber ?? 1000006) + 1;
 
     const newTx: ScanTransaction = {
       ...tx,
@@ -264,40 +365,93 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const joinAsPioneer = (customName?: string) => {
-    if (customName && customName.trim()) {
-      setCitizenName(customName.trim());
+  const joinAsAbhyudayan = (customName?: string) => {
+    const clean = customName?.trim();
+    if (clean) {
+      setCitizenName(clean.startsWith('ABHYUDAYAN') ? clean : `ABHYUDAYAN · ${clean}`);
     }
-    setIsPioneerJoined(true);
     openSuperAppTab('wallet');
     showToast(
       lang === 'id'
-        ? 'Selamat bergabung sebagai Pioneer ABHYUDAYA! Saldo Bonus Pioneer 100 ABH siap digunakan.'
-        : 'Welcome Pioneer! Your 100 ABH Pioneer Bonus wallet is ready.'
+        ? 'Selamat Datang ABHYUDAYAN! Wallet 101 ABH & Streak UBI Anda siap digunakan.'
+        : 'Welcome ABHYUDAYAN! Your 101 ABH Wallet & UBI Streak are ready.'
     );
   };
 
-  const claimDailyUbi = () => {
-    const amount = 1;
-    setBalanceAbh((prev) => Number((prev + amount).toFixed(2)));
-    setUbiClaimedCount((prev) => prev + 1);
+  const claimDailyUbi = (advanceStreakDay = false) => {
+    if (claimedToday && !advanceStreakDay) {
+      showToast(
+        lang === 'id'
+          ? 'UBI hari ini sudah diklaim! Gunakan tombol "Simulasi Hari Berikutnya" untuk menguji bonus Streak 7 Hari.'
+          : 'Today’s UBI already claimed! Use "Simulate Next Day" to test the 7-Day Streak bonus.'
+      );
+      return;
+    }
+
+    const nextStreak = streakDays >= 7 ? 1 : streakDays + 1;
+    const reachedSeven = nextStreak === 7;
+    const reward = reachedSeven ? 8 : 1; // +1 ABH UBI + 7 ABH streak bonus!
+
+    updateBalance(reward);
+    setStreakDays(nextStreak);
+    setClaimedToday(true);
+
     appendScanTransaction({
       category: 'wallet',
-      titleId: 'UBI Harian +1 ABH',
-      titleEn: 'Daily UBI +1 ABH',
+      tags: ['abhyudayan', 'ubi'],
+      titleId: reachedSeven
+        ? `UBI Harian +1 ABH & Bonus Streak 7 Hari +7 ABH`
+        : `UBI Harian +1 ABH (Streak Hari ke-${nextStreak})`,
+      titleEn: reachedSeven
+        ? `Daily UBI +1 ABH & 7-Day Streak Bonus +7 ABH`
+        : `Daily UBI +1 ABH (Streak Day ${nextStreak})`,
       from: 'Kolam UBI 40% Dunia',
       to: citizenName,
-      amountAbh: amount,
-      signedLabel: '+1 ABH',
-      citizenShareAbh: 0.99,
-      genesisFeeAbh: 0.01,
+      amountAbh: reward,
+      signedLabel: `+${reward} ABH`,
+      citizenShareAbh: Number((reward * 0.99).toFixed(2)),
+      genesisFeeAbh: Number((reward * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'Autonomous SI Lapis 6',
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Autonomous SI',
     });
+
+    showToast(
+      reachedSeven
+        ? lang === 'id'
+          ? 'Luar biasa! Streak 7 Hari penuh! +1 ABH UBI + 7 ABH Bonus otomatis masuk & tercatat di SCAN.'
+          : '7-Day Streak complete! +1 ABH UBI + 7 ABH Bonus credited & logged on SCAN.'
+        : lang === 'id'
+        ? `UBI Harian +1 ABH diterima! Streak Anda kini ${nextStreak} Hari Berturut-turut.`
+        : `Daily UBI +1 ABH credited! Your streak is now ${nextStreak} consecutive days.`
+    );
+  };
+
+  const simulateReferralJoin = (friendName?: string) => {
+    const newFriendNum = referralCount + 2;
+    const friendLabel = friendName?.trim() || `ABHYUDAYAN #00${newFriendNum + 9}`;
+    updateBalance(5);
+    setReferralCount((c) => c + 1);
+    setProsperousHumans((p) => p + 1);
+
+    appendScanTransaction({
+      category: 'wallet',
+      tags: ['abhyudayan'],
+      titleId: `Bonus Referral ABHYUDAYAN (+5 ABH untuk ${citizenName} & ${friendLabel})`,
+      titleEn: `ABHYUDAYAN Referral Bonus (+5 ABH for ${citizenName} & ${friendLabel})`,
+      from: 'Program Pertumbuhan ABHYUDAYAN',
+      to: `${citizenName} & ${friendLabel}`,
+      amountAbh: 5,
+      signedLabel: '+5 ABH',
+      citizenShareAbh: 4.95,
+      genesisFeeAbh: 0.05,
+      feeAbh: 0,
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Referral',
+    });
+
     showToast(
       lang === 'id'
-        ? 'UBI Harian +1 ABH diterima & otomatis tercatat di ABHYUDAYA SCAN.'
-        : 'Daily UBI +1 ABH credited & automatically recorded on ABHYUDAYA SCAN.'
+        ? `Bonus Referral ABHYUDAYAN! Anda & ${friendLabel} sama-sama mendapat +5 ABH.`
+        : `ABHYUDAYAN Referral Bonus! You & ${friendLabel} each received +5 ABH.`
     );
   };
 
@@ -310,9 +464,10 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       return false;
     }
-    setBalanceAbh((prev) => Number((prev - amount).toFixed(2)));
+    updateBalance(-amount);
     appendScanTransaction({
       category: 'wallet',
+      tags: ['abhyudayan'],
       titleId: `Kirim ${amount} ABH ke ${recipient.trim()}${note ? ` (${note})` : ''}`,
       titleEn: `Send ${amount} ABH to ${recipient.trim()}${note ? ` (${note})` : ''}`,
       from: citizenName,
@@ -322,30 +477,40 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: Number((amount * 0.99).toFixed(2)),
       genesisFeeAbh: Number((amount * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'ABHYUDAYA CHAIN · 0 Fee',
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Fee 0',
     });
     showToast(
       lang === 'id'
-        ? `${amount} ABH terkirim ke ${recipient.trim()} (biaya 0) & muncul di SCAN.`
-        : `${amount} ABH sent to ${recipient.trim()} (0 fee) & logged on SCAN.`
+        ? `${amount} ABH terkirim ke ${recipient.trim()} (Fee 0) & masuk ke SCAN.`
+        : `${amount} ABH sent to ${recipient.trim()} (0 Fee) & logged on SCAN.`
     );
     return true;
   };
 
-  const buyMarketProduct = (product: MarketProduct, buyerCountry: string): boolean => {
+  const buyMarketProduct = (product: MarketProduct, buyerCountry = 'Indonesia'): boolean => {
     if (product.priceAbh > balanceAbh) {
       showToast(
         lang === 'id'
-          ? `Saldo belum cukup (${balanceAbh} ABH). Terima UBI +1 ABH di Wallet.`
+          ? `Saldo belum cukup (${balanceAbh} ABH). Klaim UBI +1 ABH di Wallet.`
           : `Insufficient balance (${balanceAbh} ABH). Claim +1 ABH UBI in Wallet.`
       );
       return false;
     }
-    setBalanceAbh((prev) => Number((prev - product.priceAbh).toFixed(2)));
+    if (product.stock <= 0) {
+      showToast(lang === 'id' ? 'Stok produk sedang habis.' : 'Product is out of stock.');
+      return false;
+    }
+    updateBalance(-product.priceAbh);
+    setFarmerHelpCount((c) => c + 1);
+    setMarketProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, stock: Math.max(0, p.stock - 1) } : p))
+    );
+
     appendScanTransaction({
       category: 'market',
-      titleId: `Beli ${product.titleId} -${product.priceAbh} ABH (${buyerCountry})`,
-      titleEn: `Buy ${product.titleEn} -${product.priceAbh} ABH (${buyerCountry})`,
+      tags: ['abhyudayan', 'petani'],
+      titleId: `Beli ${product.titleId} ke ${product.sellerName} -${product.priceAbh} ABH`,
+      titleEn: `Buy ${product.titleEn} from ${product.sellerName} -${product.priceAbh} ABH (${buyerCountry})`,
       from: citizenName,
       to: product.sellerName,
       amountAbh: product.priceAbh,
@@ -353,13 +518,49 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: Number((product.priceAbh * 0.99).toFixed(2)),
       genesisFeeAbh: Number((product.priceAbh * 0.01).toFixed(2)),
       feeAbh: 0,
-      verifiedByLayer: 'AI Lapis 1 + OI Lapis 4',
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Toko Petani',
     });
+
     showToast(
       lang === 'id'
-        ? `Berhasil membeli ${product.titleId} (-${product.priceAbh} ABH) & tercatat di SCAN.`
-        : `Purchased ${product.titleEn} (-${product.priceAbh} ABH) & recorded on SCAN.`
+        ? `Terima kasih ABHYUDAYAN! ${product.sellerName} menerima ${product.priceAbh} ABH langsung tanpa tengkulak.`
+        : `Thank you ABHYUDAYAN! Farmer received ${product.priceAbh} ABH directly with zero middlemen.`
     );
+    return true;
+  };
+
+  const payFarmerViaQr = (): boolean => {
+    const amount = 2;
+    if (balanceAbh < amount) {
+      showToast(
+        lang === 'id'
+          ? 'Saldo tidak cukup untuk bayar QR (-2 ABH).'
+          : 'Insufficient balance for QR payment (-2 ABH).'
+      );
+      return false;
+    }
+    updateBalance(-amount);
+    setFarmerHelpCount((c) => c + 1);
+    setMarketProducts((prev) =>
+      prev.map((p) => (p.id === 'mkt-beras' ? { ...p, stock: Math.max(0, p.stock - 1) } : p))
+    );
+
+    appendScanTransaction({
+      category: 'market',
+      tags: ['abhyudayan', 'petani'],
+      titleId: 'Bayar QR Petani: Beras ke Kelompok Tani Subak Nusantara -2 ABH',
+      titleEn: 'QR Farmer Pay: Rice to Kelompok Tani Subak Nusantara -2 ABH',
+      from: citizenName,
+      to: 'Kelompok Tani Subak Nusantara',
+      amountAbh: 2,
+      signedLabel: '-2 ABH',
+      citizenShareAbh: 1.98,
+      genesisFeeAbh: 0.02,
+      feeAbh: 0,
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · QR Bayar',
+    });
+
+    showToast('Terima kasih ABHYUDAYAN! Petani menerima 2 ABH langsung tanpa tengkulak.');
     return true;
   };
 
@@ -367,21 +568,27 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const clean = symptomInput.trim() || (lang === 'id' ? 'Pemeriksaan Rutin' : 'Routine Check');
     const lower = clean.toLowerCase();
 
-    let diagId = 'Sehat 98%, Minum Air 2 Liter, Istirahat Cukup';
-    let diagEn = 'Healthy 98%, Drink 2 Liters of Water, Get Adequate Rest';
-    let presId = 'Air Mineral Murni 2 Liter/hari + Multivitamin Alami (Gratis di Apotek Terdekat)';
-    let presEn = '2L Pure Water Daily + Natural Multivitamin (Free at Nearest Pharmacy)';
+    let diagId = 'Sehat 98% — Kondisi Tubuh Stabil & Vitalitas Baik';
+    let diagEn = 'Healthy 98% — Stable Vitality & Strong Baseline';
+    let foodId = 'Minum air putih bersih minimal 2 liter/hari, konsumsi buah segar, sayur organik, dan karbohidrat beras murni.';
+    let foodEn = 'Drink at least 2L pure water daily, eat fresh organic greens, fruits, and wholesome rice.';
+    let restId = 'Istirahat cukup 7–8 jam malam hari dan kurangi layar 30 menit sebelum tidur.';
+    let restEn = 'Rest 7–8 hours nightly and pause screens 30 minutes before sleep.';
 
     if (lower.includes('pusing') || lower.includes('headache') || lower.includes('lelah') || lower.includes('tired')) {
-      diagId = 'Sehat 98% (Dehidrasi Ringan), Minum Air 2 Liter, Istirahat Cukup';
-      diagEn = 'Healthy 98% (Mild Hydration Need), Drink 2 Liters of Water, Get Adequate Rest';
-      presId = 'Elektrolit Alami + Air Mineral 2 Liter + Istirahat 7-8 Jam (Gratis)';
-      presEn = 'Natural Electrolytes + 2L Pure Water + 7-8h Rest (Free)';
+      diagId = 'Sehat 98% (Terdeteksi Dehidrasi Ringan & Kelelahan Mata)';
+      diagEn = 'Healthy 98% (Mild Dehydration & Eye Fatigue Detected)';
+      foodId = 'Segera minum air mineral 2 liter bertahap, tambah pisang/kurma, sup sayur hangat, dan kurangi kafein berlebih.';
+      foodEn = 'Hydrate gradually with 2L mineral water, add potassium-rich fruit, warm vegetable soup, and limit caffeine.';
+      restId = 'Istirahat cukup 8 jam, pejamkan mata 15 menit setiap 2 jam aktivitas, dan lakukan pernapasan tenang.';
+      restEn = 'Get 8 hours sleep, rest eyes 15 minutes every 2 hours, and practice calm breathing.';
     } else if (lower.includes('batuk') || lower.includes('flu') || lower.includes('demam') || lower.includes('fever')) {
-      diagId = 'Sehat 98% (Imunitas Perlu Dukungan), Minum Air 2 Liter, Istirahat Cukup';
-      diagEn = 'Healthy 98% (Immune Support Needed), Drink 2 Liters of Water, Get Adequate Rest';
-      presId = 'Madu Hutan + Kurkumin Hangat + Minum Air 2 Liter & Istirahat Cukup (Gratis)';
-      presEn = 'Forest Honey + Warm Curcumin + 2L Water & Adequate Rest (Free)';
+      diagId = 'Sehat 98% (Imunitas Butuh Dukungan Hangat & Hidrasi)';
+      diagEn = 'Healthy 98% (Immune System Needs Warmth & Hydration)';
+      foodId = 'Minum air hangat 2 liter + madu hutan, jahe, kunyit, serta makanan berkuah hangat kaya protein.';
+      foodEn = 'Drink 2L warm water with honey, ginger, turmeric, and nourishing warm broths.';
+      restId = 'Istirahat penuh di ruangan berventilasi baik selama 8–9 jam untuk pemulihan sel imun.';
+      restEn = 'Rest fully in a well-ventilated room for 8–9 hours to support immune recovery.';
     }
 
     const result: HealthDiagnosisResult = {
@@ -390,93 +597,95 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       symptomInput: clean,
       diagnosisId: diagId,
       diagnosisEn: diagEn,
+      foodAdviceId: foodId,
+      foodAdviceEn: foodEn,
+      restAdviceId: restId,
+      restAdviceEn: restEn,
       accuracyPct: '98%',
-      prescriptionId: presId,
-      prescriptionEn: presEn,
-      pharmacyName: 'Apotek Komunitas ABHYUDAYA Terdekat',
-      dispatched: false,
+      savedToScan: false,
     };
 
     setHealthHistory((prev) => [result, ...prev]);
-    appendScanTransaction({
-      category: 'health',
-      titleId: `Diagnosa Dokter AI Gratis (${clean})`,
-      titleEn: `Free AI Doctor Diagnosis (${clean})`,
-      from: 'Dana Kesehatan Dunia 15%',
-      to: citizenName,
-      amountAbh: 0,
-      signedLabel: '0 ABH (Gratis)',
-      citizenShareAbh: 0,
-      genesisFeeAbh: 0,
-      feeAbh: 0,
-      verifiedByLayer: 'AHI Lapis 7 · Kesehatan Gratis',
-    });
-
     return result;
   };
 
-  const dispatchPrescription = (diagId: string) => {
+  const saveHealthToScan = (diagId: string) => {
     const found = healthHistory.find((h) => h.id === diagId);
-    if (!found || found.dispatched) return;
+    if (!found || found.savedToScan) return;
     setHealthHistory((prev) =>
-      prev.map((h) => (h.id === diagId ? { ...h, dispatched: true } : h))
+      prev.map((h) => (h.id === diagId ? { ...h, savedToScan: true } : h))
     );
     appendScanTransaction({
       category: 'health',
-      titleId: `Kirim Resep Obat Gratis ke ${found.pharmacyName}`,
-      titleEn: `Free Prescription Dispatched to ${found.pharmacyName}`,
+      tags: ['abhyudayan'],
+      titleId: `Simpan Diagnosa AI Gratis (${found.symptomInput}) — Fee 0`,
+      titleEn: `Save Free AI Diagnosis (${found.symptomInput}) — Fee 0`,
       from: 'Dana Kesehatan Dunia 15%',
-      to: found.pharmacyName,
-      amountAbh: 1,
-      signedLabel: 'Subsidi 1 ABH (Gratis Warga)',
-      citizenShareAbh: 0.99,
-      genesisFeeAbh: 0.01,
-      feeAbh: 0,
-      verifiedByLayer: 'HI Lapis 3 + AHI Lapis 7',
-    });
-    showToast(
-      lang === 'id'
-        ? 'Resep gratis dikirim ke apotek terdekat & tercatat di ABHYUDAYA SCAN.'
-        : 'Free prescription sent to nearest pharmacy & recorded on ABHYUDAYA SCAN.'
-    );
-  };
-
-  const completeEduCourse = (course: EduCourse) => {
-    if (earnedCertificates.includes(course.id)) {
-      showToast(
-        lang === 'id'
-          ? 'Anda sudah menyelesaikan kelas ini dan menerima ijazah blockchain.'
-          : 'You already completed this class and hold its blockchain diploma.'
-      );
-      return;
-    }
-    setEarnedCertificates((prev) => [...prev, course.id]);
-    appendScanTransaction({
-      category: 'edu',
-      titleId: `Selesai Kelas Gratis & Ijazah: ${course.titleId}`,
-      titleEn: `Free Class Completed & Diploma: ${course.titleEn}`,
-      from: 'Sekolah Dunia Gratis ABHYUDAYA',
       to: citizenName,
       amountAbh: 0,
       signedLabel: '0 ABH (Gratis)',
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: course.instructorLayer,
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Health AI',
     });
     showToast(
       lang === 'id'
-        ? `Kelas "${course.titleId}" selesai! Ijazah tercatat abadi di ABHYUDAYA SCAN.`
-        : `Completed "${course.titleEn}"! Diploma permanently logged on ABHYUDAYA SCAN.`
+        ? 'Hasil Diagnosa AI berhasil disimpan permanen ke SCAN (Fee 0).'
+        : 'AI Diagnosis permanently saved to SCAN (Fee 0).'
     );
+  };
+
+  const completeEduQuiz = (course: EduCourse, score: number): boolean => {
+    if (score < 2) {
+      showToast(
+        lang === 'id'
+          ? `Skor kuis ${score}/3. Jawab minimal 2 soal benar untuk meraih +2 ABH dan Sertifikat ABHYUDAYAN.`
+          : `Quiz score ${score}/3. Answer at least 2 correctly to earn +2 ABH and your ABHYUDAYAN Certificate.`
+      );
+      return false;
+    }
+    if (earnedCertificates.includes(course.id)) {
+      showToast(
+        lang === 'id'
+          ? 'Sertifikat ABHYUDAYAN untuk kelas ini sudah Anda miliki.'
+          : 'You already earned the ABHYUDAYAN Certificate for this course.'
+      );
+      return true;
+    }
+
+    updateBalance(2);
+    setEarnedCertificates((prev) => [...prev, course.id]);
+
+    appendScanTransaction({
+      category: 'edu',
+      tags: ['abhyudayan'],
+      titleId: `Lulus Kuis & Sertifikat ABHYUDAYAN: ${course.titleId} (+2 ABH)`,
+      titleEn: `Passed Quiz & ABHYUDAYAN Certificate: ${course.titleEn} (+2 ABH)`,
+      from: 'Dana Pendidikan Dunia 15%',
+      to: citizenName,
+      amountAbh: 2,
+      signedLabel: '+2 ABH',
+      citizenShareAbh: 1.98,
+      genesisFeeAbh: 0.02,
+      feeAbh: 0,
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Edu',
+    });
+
+    showToast(
+      lang === 'id'
+        ? `Selamat ABHYUDAYAN! Anda lulus kuis (${score}/3), dapat +2 ABH & Sertifikat tercatat di SCAN.`
+        : `Congrats ABHYUDAYAN! Quiz passed (${score}/3), +2 ABH & Certificate logged on SCAN.`
+    );
+    return true;
   };
 
   const castGovernanceVote = (proposalId: string, optionOrBinary: string) => {
     if (votedChoices[proposalId]) {
       showToast(
         lang === 'id'
-          ? 'Aturan 1 Manusia = 1 Suara: Anda sudah memberikan suara pada voting ini.'
-          : '1 Human = 1 Vote rule: You have already voted on this proposal.'
+          ? 'Aturan 1 ABHYUDAYAN = 1 Suara: Anda sudah memilih pada voting ini.'
+          : '1 ABHYUDAYAN = 1 Vote rule: You have already voted on this proposal.'
       );
       return;
     }
@@ -509,8 +718,9 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     appendScanTransaction({
       category: 'governance',
-      titleId: `Vote Governance (${chosenLabel}): ${target.titleId}`,
-      titleEn: `Governance Vote (${chosenLabel}): ${target.titleEn}`,
+      tags: ['abhyudayan'],
+      titleId: `Vote ABHYUDAYAN (${chosenLabel}): ${target.titleId}`,
+      titleEn: `ABHYUDAYAN Vote (${chosenLabel}): ${target.titleEn}`,
       from: citizenName,
       to: 'Kontrak Eksekusi AOI Lapis 8',
       amountAbh: 0,
@@ -518,13 +728,13 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: 'AOI Lapis 8 · 1 Manusia 1 Suara',
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Governance',
     });
 
     showToast(
       lang === 'id'
-        ? `Suara Anda untuk "${chosenLabel}" langsung dihitung & tercatat di SCAN.`
-        : `Your vote for "${chosenLabel}" was counted immediately & logged on SCAN.`
+        ? `Suara Anda untuk "${chosenLabel}" tercatat di ABHYUDAYA SCAN.`
+        : `Your vote for "${chosenLabel}" was logged on ABHYUDAYA SCAN.`
     );
   };
 
@@ -540,40 +750,42 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       titleId: title.trim(),
       titleEn: title.trim(),
       region: region.trim() || 'Global',
-      budgetAbh: budgetAbh > 0 ? budgetAbh : 1000000,
+      budgetAbh: budgetAbh > 0 ? budgetAbh : 1000,
       descriptionId: description.trim(),
       descriptionEn: description.trim(),
       mode: 'binary',
       votesYes: 1,
       votesNo: 0,
-      executedStatusId: 'Voting Aktif · Terbuka untuk Dunia',
-      executedStatusEn: 'Voting Active · Open Worldwide',
+      executedStatusId: 'Voting Live · Terbuka untuk ABHYUDAYAN',
+      executedStatusEn: 'Live Vote · Open for ABHYUDAYAN',
     };
     setProposals((prev) => [newProp, ...prev]);
     setVotedChoices((prev) => ({ ...prev, [newProp.id]: 'yes' }));
     appendScanTransaction({
       category: 'governance',
-      titleId: `Ajukan Proposal Baru: ${newProp.titleId}`,
-      titleEn: `New Global Proposal: ${newProp.titleEn}`,
+      tags: ['abhyudayan'],
+      titleId: `Ajukan Voting Baru: ${newProp.titleId}`,
+      titleEn: `New Ballot Proposed: ${newProp.titleEn}`,
       from: citizenName,
       to: 'Dewan Publik ABHYUDAYA',
       amountAbh: 0,
-      signedLabel: 'Proposal Tercatat',
+      signedLabel: 'Proposal Aktif',
       citizenShareAbh: 0,
       genesisFeeAbh: 0,
       feeAbh: 0,
-      verifiedByLayer: 'AOI Lapis 8 · Governance',
+      verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Governance',
     });
     showToast(
       lang === 'id'
-        ? 'Proposal baru dibuka untuk voting & tercatat di ABHYUDAYA SCAN.'
-        : 'New proposal opened for global vote & recorded on ABHYUDAYA SCAN.'
+        ? 'Voting baru diterbitkan & tercatat di SCAN.'
+        : 'New ballot published & recorded on SCAN.'
     );
   };
 
   const triggerAoiRebalance = (layerLevel: number, layerCode: string) => {
     appendScanTransaction({
       category: 'public',
+      tags: ['abhyudayan'],
       titleId: `Siklus Otonom Lapis ${layerLevel} (${layerCode})`,
       titleEn: `Autonomous Cycle Layer ${layerLevel} (${layerCode})`,
       from: `Node ${layerCode} Lapis ${layerLevel}`,
@@ -583,12 +795,12 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       citizenShareAbh: 9.9,
       genesisFeeAbh: 0.1,
       feeAbh: 0,
-      verifiedByLayer: `${layerCode} · Lapis ${layerLevel}`,
+      verifiedByLayer: `Terverifikasi ABHYUDAYAN · ${layerCode}`,
     });
     showToast(
       lang === 'id'
-        ? `Siklus ${layerCode} (Lapis ${layerLevel}) selesai & tercatat di ABHYUDAYA SCAN.`
-        : `${layerCode} (Layer ${layerLevel}) cycle completed & logged on ABHYUDAYA SCAN.`
+        ? `Siklus ${layerCode} (Lapis ${layerLevel}) selesai & masuk ke SCAN.`
+        : `${layerCode} (Layer ${layerLevel}) cycle logged on SCAN.`
     );
   };
 
@@ -605,21 +817,21 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const lower = trimmed.toLowerCase();
     let reply = '';
-    if (lower.includes('beras') || lower.includes('harga') || lower.includes('abh')) {
+    if (lower.includes('beras') || lower.includes('petani') || lower.includes('kopi')) {
       reply =
         lang === 'id'
-          ? `[AI Lapis 1 -> ${targetLang}] Nilai 1 ABH = 1 Kg Beras + 1 L Air Bersih + 1 kWh Listrik. Di tab Market, Beras Premium tersedia 2 ABH langsung dari petani tanpa perantara.`
-          : `[Layer 1 AI -> ${targetLang}] 1 ABH = 1 Kg Rice + 1 L Clean Water + 1 kWh Electricity. Direct-harvest Premium Rice is available for 2 ABH in Market.`;
-    } else if (lower.includes('ubi') || lower.includes('wallet') || lower.includes('saldo')) {
+          ? `[AI Lapis 1 -> ${targetLang}] Di Toko Petani, Anda bisa membeli Beras Premium Subak Nusantara (2 ABH), Kopi Luragung (1 ABH), dan Sayur Organik (1 ABH) langsung dari petani tanpa tengkulak.`
+          : `[Layer 1 AI -> ${targetLang}] In Toko Petani, you can buy Subak Nusantara Premium Rice (2 ABH), Luragung Coffee (1 ABH), and Organic Vegetables (1 ABH) directly from farmers with zero middlemen.`;
+    } else if (lower.includes('streak') || lower.includes('ubi') || lower.includes('referral')) {
       reply =
         lang === 'id'
-          ? `[AI Lapis 1 -> ${targetLang}] Saldo Pioneer Anda siap dipakai. Klik "Terima UBI +1 ABH Harian" di tab Wallet untuk menambah saldo dan melihat catatan otomatisnya di SCAN.`
-          : `[Layer 1 AI -> ${targetLang}] Your Pioneer wallet is ready. Click "Claim +1 ABH Daily UBI" in Wallet to receive daily UBI and log it on SCAN.`;
+          ? `[AI Lapis 1 -> ${targetLang}] Jaga Streak UBI 7 hari berturut-turut untuk bonus +7 ABH, dan bagikan link referral Anda untuk dapat +5 ABH setiap teman bergabung menjadi ABHYUDAYAN!`
+          : `[Layer 1 AI -> ${targetLang}] Maintain a 7-day UBI streak for a +7 ABH bonus, and share your referral link to earn +5 ABH whenever a friend joins as ABHYUDAYAN!`;
     } else {
       reply =
         lang === 'id'
-          ? `[ABHYUDAYA ASSISTANT · ${targetLang}] Permintaan "${trimmed}" telah diproses oleh Lapis 1 AI. Semua layanan pangan, kesehatan, dan pendidikan gratis tersedia 24 jam.`
-          : `[ABHYUDAYA ASSISTANT · ${targetLang}] "${trimmed}" has been processed by Layer 1 AI. Free food corridors, AI Doctor, and global schooling are online 24/7.`;
+          ? `[ABHYUDAYA ASSISTANT · ${targetLang}] Permintaan "${trimmed}" diproses oleh Lapis 1 AI. Semua layanan Toko Petani, Health AI, Edu (+2 ABH), dan QR Bayar tersedia dengan Fee 0.`
+          : `[ABHYUDAYA ASSISTANT · ${targetLang}] "${trimmed}" processed by Layer 1 AI. Toko Petani, Health AI, Edu (+2 ABH), and QR Pay are ready at 0 Fee.`;
     }
 
     const botMsg: AssistantMessage = {
@@ -630,6 +842,20 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
     setAssistantMessages((prev) => [...prev, userMsg, botMsg]);
   };
+
+  // Dynamic leaderboard keeping ABHYUDAYAN #001 live at #1 with current stats!
+  const leaderboard: LeaderboardEntry[] = INITIAL_LEADERBOARD.map((entry) =>
+    entry.isCurrentUser
+      ? {
+          ...entry,
+          name: citizenName,
+          balanceAbh,
+          ubiDays: streakDays,
+          farmerHelpCount,
+          referralsCount: referralCount,
+        }
+      : entry
+  );
 
   return (
     <AbhyudayaContext.Provider
@@ -647,28 +873,37 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         aoiDailyMessageId: 'Hari ini 0 manusia kelaparan. Sistem berjalan sempurna.',
         aoiDailyMessageEn: 'Today 0 humans went hungry. All systems operating in harmony.',
         activeNodes: 1000000,
-        digitalSoulId: 'DS-PUBLIC-PIONEER-001',
+        digitalSoulId: 'DS-ABHYUDAYAN-001',
         citizenName,
-        isPioneerJoined,
-        joinAsPioneer,
+        joinAsAbhyudayan,
         balanceAbh,
-        ubiClaimedCount,
+        balanceHistory,
+        streakDays,
+        claimedToday,
+        referralCode: 'ABHYUDAYAN-001',
+        referralLink: 'abhyudaya-alpha.vercel.app?ref=ABHYUDAYAN-001',
+        invitedFromRef,
+        referralCount,
+        farmerHelpCount,
+        leaderboard,
         earnedCertificates,
         votedChoices,
         healthHistory,
         transactions,
         proposals,
-        marketProducts: INITIAL_MARKET_PRODUCTS,
+        marketProducts,
         eduCourses: INITIAL_EDU_COURSES,
         assistantMessages,
         lastToast,
         dismissToast,
         claimDailyUbi,
+        simulateReferralJoin,
         sendAbh,
         buyMarketProduct,
+        payFarmerViaQr,
         diagnoseSymptoms,
-        dispatchPrescription,
-        completeEduCourse,
+        saveHealthToScan,
+        completeEduQuiz,
         castGovernanceVote,
         createGovernanceProposal,
         triggerAoiRebalance,

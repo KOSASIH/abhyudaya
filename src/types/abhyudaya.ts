@@ -1,6 +1,6 @@
 export type Language = 'id' | 'en';
 
-export type MainView = 'landing' | 'app' | 'whitepaper' | 'roadmap' | 'github';
+export type MainView = 'landing' | 'app' | 'leaderboard' | 'whitepaper' | 'roadmap' | 'github';
 
 export type AppTab =
   | 'home'
@@ -11,8 +11,9 @@ export type AppTab =
   | 'governance'
   | 'scan';
 
+export type ScanFilter = 'all' | 'abhyudayan' | 'petani' | 'ubi';
+
 export type ScanCategory =
-  | 'all'
   | 'wallet'
   | 'market'
   | 'health'
@@ -26,7 +27,8 @@ export interface ScanTransaction {
   hash: string;
   blockNumber: number;
   timestamp: string;
-  category: Exclude<ScanCategory, 'all'>;
+  category: ScanCategory;
+  tags: ('abhyudayan' | 'petani' | 'ubi')[];
   titleId: string;
   titleEn: string;
   from: string;
@@ -49,12 +51,21 @@ export interface MarketProduct {
   originRegion: string;
   category: 'food' | 'energy' | 'craft' | 'herbal';
   priceAbh: number;
+  stock: number;
   unitId: string;
   unitEn: string;
   middlemanSavedPct: number;
   image?: string;
   descriptionId: string;
   descriptionEn: string;
+}
+
+export interface EduQuizQuestion {
+  questionId: string;
+  questionEn: string;
+  optionsId: string[];
+  optionsEn: string[];
+  correctIndex: number;
 }
 
 export interface EduCourse {
@@ -68,11 +79,7 @@ export interface EduCourse {
   instructorLayer: string;
   summaryId: string;
   summaryEn: string;
-  questionId: string;
-  questionEn: string;
-  optionsId: string[];
-  optionsEn: string[];
-  correctIndex: number;
+  quiz: EduQuizQuestion[];
 }
 
 export interface GovernanceOption {
@@ -104,11 +111,12 @@ export interface HealthDiagnosisResult {
   symptomInput: string;
   diagnosisId: string;
   diagnosisEn: string;
+  foodAdviceId: string;
+  foodAdviceEn: string;
+  restAdviceId: string;
+  restAdviceEn: string;
   accuracyPct: string;
-  prescriptionId: string;
-  prescriptionEn: string;
-  pharmacyName: string;
-  dispatched: boolean;
+  savedToScan: boolean;
 }
 
 export interface IntelligenceLayer {
@@ -132,4 +140,16 @@ export interface AssistantMessage {
   role: 'user' | 'assistant';
   text: string;
   timestamp: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  name: string;
+  digitalSoulId: string;
+  region: string;
+  balanceAbh: number;
+  ubiDays: number;
+  farmerHelpCount: number;
+  referralsCount: number;
+  isCurrentUser?: boolean;
 }

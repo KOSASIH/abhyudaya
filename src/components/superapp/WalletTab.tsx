@@ -1,6 +1,20 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, Coins, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Camera,
+  Check,
+  Coins,
+  Copy,
+  Droplets,
+  Flame,
+  QrCode,
+  ShieldCheck,
+  Users,
+  Wheat,
+  Zap,
+} from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
+import { QrPaymentModal } from '../QrPaymentModal';
 
 export const WalletTab: React.FC = () => {
   const {
@@ -8,18 +22,48 @@ export const WalletTab: React.FC = () => {
     digitalSoulId,
     citizenName,
     balanceAbh,
-    ubiClaimedCount,
-    earnedCertificates,
+    balanceHistory,
+    streakDays,
+    claimedToday,
+    referralLink,
+    referralCount,
     claimDailyUbi,
+    simulateReferralJoin,
     sendAbh,
     openSuperAppTab,
   } = useAbhyudaya();
 
-  const [recipient, setRecipient] = useState('Koperasi Tani Nusantara');
+  const [recipient, setRecipient] = useState('Kelompok Tani Subak Nusantara');
   const [amount, setAmount] = useState('2');
-  const [note, setNote] = useState(lang === 'id' ? 'Dukungan Pangan Lokal' : 'Local Food Support');
+  const [note, setNote] = useState(lang === 'id' ? 'Dukungan Panen' : 'Harvest Support');
+  const [friendNameInput, setFriendNameInput] = useState('');
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('show');
 
   const parsedAmount = Number(amount) || 0;
+
+  // Mini SVG Balance Chart Coordinates
+  const maxVal = Math.max(...balanceHistory, 105);
+  const minVal = Math.min(...balanceHistory, 95);
+  const range = Math.max(1, maxVal - minVal);
+  const chartPoints = balanceHistory
+    .map((val, idx) => {
+      const x = balanceHistory.length <= 1 ? 120 : (idx / (balanceHistory.length - 1)) * 220 + 10;
+      const y = 52 - ((val - minVal) / range) * 40;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+
+  const handleCopyReferral = () => {
+    try {
+      navigator.clipboard.writeText(`https://${referralLink}`);
+      setCopiedRef(true);
+      window.setTimeout(() => setCopiedRef(false), 2200);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
 
   const handleTransfer = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,167 +72,332 @@ export const WalletTab: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left: Public Pioneer Wallet */}
-      <section className="lg:col-span-5 bg-white border border-amber-300/80 rounded-2xl p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <p className="text-xs font-semibold text-amber-800">
-              Digital Soul · Public Demo
-            </p>
-            <h2 className="font-display text-xl font-bold text-slate-900 mt-0.5">
-              {citizenName}
-            </h2>
-            <p className="font-mono-tabular text-xs text-slate-500 mt-1">{digitalSoulId}</p>
+    <div className="space-y-6">
+      {/* Row 1: Balance + Mini Chart + Real-Asset Parity + QR Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-6 bg-white border border-amber-300/90 rounded-2xl p-6 space-y-5">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+              <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL WALLET</p>
+              <h2 className="font-display text-2xl font-extrabold text-slate-900 mt-0.5">
+                {citizenName}
+              </h2>
+              <p className="font-mono-tabular text-xs text-slate-500 mt-0.5">{digitalSoulId}</p>
+            </div>
+            <ShieldCheck className="w-7 h-7 text-sky-700 shrink-0" />
           </div>
-          <ShieldCheck className="w-7 h-7 text-sky-700 shrink-0" />
-        </div>
 
-        <div>
-          <p className="text-xs font-medium text-slate-500">
-            {lang === 'id' ? 'Saldo Anda (Bonus Pioneer)' : 'Your Balance (Pioneer Bonus)'}
-          </p>
-          <p className="font-mono-tabular text-3xl sm:text-4xl font-bold text-slate-900 mt-1">
-            {balanceAbh} <span className="text-amber-700 text-xl">ABH</span>
-          </p>
-          <p className="text-xs text-slate-600 mt-2">
-            {lang === 'id' ? 'Setara dengan:' : 'Backed by:'}{' '}
-            <span className="font-mono-tabular font-semibold text-slate-900">
-              {balanceAbh} Kg {lang === 'id' ? 'Beras' : 'Rice'} · {balanceAbh} L{' '}
-              {lang === 'id' ? 'Air' : 'Water'} · {balanceAbh} kWh
-            </span>
-          </p>
-        </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}
+              </p>
+              <p className="font-mono-tabular text-4xl font-extrabold text-slate-900 mt-1">
+                {balanceAbh} <span className="text-amber-700 text-2xl">ABH</span>
+              </p>
+            </div>
 
-        <button
-          type="button"
-          onClick={claimDailyUbi}
-          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-amber-950 bg-[#FFD700] hover:bg-amber-400 rounded-xl transition-colors cursor-pointer"
-        >
-          <Coins className="w-4 h-4" />
-          <span>
-            {lang === 'id' ? 'Terima UBI +1 ABH Harian' : 'Claim Daily UBI +1 ABH'}
-          </span>
-        </button>
-
-        <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-3 text-center">
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-3">
-            <p className="text-[11px] text-slate-500">
-              {lang === 'id' ? 'Total Klaim UBI' : 'UBI Claims'}
-            </p>
-            <p className="font-mono-tabular text-sm font-bold text-slate-900 mt-0.5">
-              {ubiClaimedCount}x
-            </p>
+            {/* Mini Balance Growth Chart */}
+            <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-500 mb-1">
+                {lang === 'id' ? 'Grafik Pertumbuhan Saldo' : 'Balance Growth'}
+              </p>
+              <svg viewBox="0 0 240 60" className="w-full h-14 overflow-visible" aria-label="Balance chart">
+                <polyline
+                  fill="none"
+                  stroke="#0284C7"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  points={chartPoints}
+                />
+              </svg>
+            </div>
           </div>
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-3">
-            <p className="text-[11px] text-slate-500">
-              {lang === 'id' ? 'Ijazah Edu Gratis' : 'Free Diplomas'}
-            </p>
-            <p className="font-mono-tabular text-sm font-bold text-slate-900 mt-0.5">
-              {earnedCertificates.length}
-            </p>
-          </div>
-        </div>
-      </section>
 
-      {/* Right: Kirim ABH */}
-      <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="font-display text-lg font-bold text-slate-900">
-              {lang === 'id' ? 'Kirim ABH (Biaya 0 ABH)' : 'Send ABH (0 ABH Fee)'}
-            </h2>
-            <p className="text-xs text-slate-500">
+          {/* Real-Asset Parity with Icons */}
+          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-2">
+            <p className="text-xs font-bold text-slate-700">
               {lang === 'id'
-                ? 'Setiap kiriman langsung muncul di ABHYUDAYA SCAN'
-                : 'Every transfer appears immediately in ABHYUDAYA SCAN'}
+                ? `Setara dengan: ${balanceAbh} Kg Beras - ${balanceAbh} L Air - ${balanceAbh} kWh`
+                : `Backed by: ${balanceAbh} Kg Rice - ${balanceAbh} L Water - ${balanceAbh} kWh`}
             </p>
+            <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+              <div className="flex items-center gap-1.5 text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
+                <Wheat className="w-4 h-4 shrink-0" />
+                <span className="font-mono-tabular truncate">{balanceAbh} Kg Beras</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2">
+                <Droplets className="w-4 h-4 shrink-0" />
+                <span className="font-mono-tabular truncate">{balanceAbh} L Air</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
+                <Zap className="w-4 h-4 shrink-0" />
+                <span className="font-mono-tabular truncate">{balanceAbh} kWh</span>
+              </div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => openSuperAppTab('scan')}
-            className="text-xs font-semibold text-sky-800 hover:underline cursor-pointer"
-          >
-            {lang === 'id' ? 'Cek di SCAN →' : 'View in SCAN →'}
-          </button>
-        </div>
 
-        <form onSubmit={handleTransfer} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              {lang === 'id' ? 'Penerima' : 'Recipient'}
-            </label>
-            <div className="flex flex-wrap gap-2 mb-2">
-              {['Koperasi Tani Nusantara', 'Sekolah Desa Harapan', 'Klinik Komunitas'].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setRecipient(p)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
-                    recipient === p
-                      ? 'bg-sky-50 border-sky-600 text-sky-900'
-                      : 'bg-slate-50 border-slate-200 text-slate-700'
+          {/* QR Scan Bayar Buttons */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setQrModalMode('show');
+                setQrModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+            >
+              <QrCode className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Bayar Pakai QR' : 'Pay with QR'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setQrModalMode('scan');
+                setQrModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl cursor-pointer min-h-[48px]"
+            >
+              <Camera className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Scan QR Petani' : 'Scan Farmer QR'}</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Right: Streak UBI Harian (7-Day Calendar + +7 ABH Bonus) */}
+        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <p className="text-xs font-bold text-orange-700">STREAK UBI HARIAN</p>
+              <h2 className="font-display text-xl font-extrabold text-slate-900 mt-0.5">
+                Streak UBI: {streakDays} Hari Berturut-turut 🔥
+              </h2>
+            </div>
+            <Flame className="w-7 h-7 text-orange-600 shrink-0" />
+          </div>
+
+          <div className="bg-amber-50/80 border border-amber-300 rounded-xl p-3.5 text-xs sm:text-sm font-semibold text-amber-950">
+            {claimedToday
+              ? lang === 'id'
+                ? `Streak hari ini terjaga (${streakDays}/7). Klaim penuh 7 hari untuk bonus otomatis +7 ABH!`
+                : `Today’s streak secured (${streakDays}/7). Complete 7 days for an automatic +7 ABH bonus!`
+              : lang === 'id'
+              ? 'Klaim UBI hari ini untuk jaga streak kamu! (7 hari berturut-turut = Bonus +7 ABH)'
+              : 'Claim UBI today to keep your streak alive! (7 days in a row = +7 ABH Bonus)'}
+          </div>
+
+          {/* 7-Day Mini Calendar */}
+          <div className="grid grid-cols-7 gap-2">
+            {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+              const filled = day <= streakDays;
+              return (
+                <div
+                  key={day}
+                  className={`rounded-xl border py-2.5 px-1 text-center ${
+                    filled
+                      ? 'bg-[#FFD700]/35 border-amber-500 text-amber-950'
+                      : 'bg-slate-50 border-slate-200 text-slate-400'
                   }`}
                 >
-                  {p}
-                </button>
-              ))}
-            </div>
-            <input
-              type="text"
-              value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
-              required
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
-            />
+                  <div className="text-[10px] font-bold">H{day}</div>
+                  <div className="text-sm font-extrabold mt-0.5">
+                    {filled ? '✓' : day === 7 ? '+7' : '•'}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => claimDailyUbi(false)}
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
+            >
+              <Coins className="w-5 h-5" />
+              <span>
+                {lang === 'id' ? 'Terima UBI +1 ABH Harian' : 'Claim Daily UBI +1 ABH'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => claimDailyUbi(true)}
+              className="w-full py-2.5 px-4 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl cursor-pointer"
+            >
+              {lang === 'id'
+                ? `Simulasi Klaim Hari Berikutnya (Menuju Hari ke-${streakDays >= 7 ? 1 : streakDays + 1} / Bonus +7 ABH)`
+                : `Simulate Next Day Claim (Advance to Day ${streakDays >= 7 ? 1 : streakDays + 1})`}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* Row 2: Referral ABHYUDAYAN + Kirim ABH */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Box: Undang Teman, Dapet ABH */}
+        <section className="lg:col-span-5 bg-white border border-sky-200 rounded-2xl p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                {lang === 'id' ? 'Jumlah (ABH)' : 'Amount (ABH)'}
-              </label>
-              <input
-                type="number"
-                min="1"
-                step="1"
-                max={balanceAbh}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
-              />
+              <p className="text-xs font-bold text-sky-800">SISTEM REFERRAL ABHYUDAYAN</p>
+              <h3 className="font-display text-lg font-extrabold text-slate-900 mt-0.5">
+                {lang === 'id' ? 'Undang Teman, Dapet ABH (+5 ABH)' : 'Invite Friends, Earn +5 ABH'}
+              </h3>
             </div>
+            <Users className="w-6 h-6 text-sky-700 shrink-0" />
+          </div>
+
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            {lang === 'id'
+              ? 'Bagikan link unik Anda. Jika teman gabung via link ini, pengundang dan teman sama-sama mendapat +5 ABH dan tercatat di SCAN sebagai Bonus Referral ABHYUDAYAN.'
+              : 'Share your unique link. When a friend joins, both receive +5 ABH recorded on SCAN as ABHYUDAYAN Referral Bonus.'}
+          </p>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+            <span className="font-mono-tabular text-xs font-semibold text-slate-800 truncate">
+              {referralLink}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyReferral}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg shrink-0 cursor-pointer"
+            >
+              {copiedRef ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedRef ? 'Tersalin' : 'Salin Link'}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+            <span className="font-semibold text-amber-950">
+              {lang === 'id' ? 'Teman Berhasil Diundang:' : 'Friends Successfully Invited:'}
+            </span>
+            <span className="font-mono-tabular text-base font-extrabold text-amber-900">
+              {referralCount} ABHYUDAYAN
+            </span>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              simulateReferralJoin(friendNameInput);
+              setFriendNameInput('');
+            }}
+            className="flex items-center gap-2 pt-1"
+          >
+            <input
+              type="text"
+              value={friendNameInput}
+              onChange={(e) => setFriendNameInput(e.target.value)}
+              placeholder={lang === 'id' ? 'Nama teman (opsional)' : 'Friend name (optional)'}
+              className="flex-1 min-w-0 px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl whitespace-nowrap cursor-pointer"
+            >
+              {lang === 'id' ? '+ Undang (+5 ABH)' : '+ Invite (+5 ABH)'}
+            </button>
+          </form>
+        </section>
+
+        {/* Kirim ABH */}
+        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                {lang === 'id' ? 'Catatan' : 'Note'}
+              <h3 className="font-display text-lg font-extrabold text-slate-900">
+                {lang === 'id' ? 'Kirim ABH ke Sesama ABHYUDAYAN (Fee 0)' : 'Send ABH (0 Fee)'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {lang === 'id'
+                  ? 'Langsung tercatat di SCAN dan terverifikasi ABHYUDAYAN'
+                  : 'Instantly recorded on SCAN'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openSuperAppTab('scan')}
+              className="text-xs font-bold text-sky-800 hover:underline cursor-pointer"
+            >
+              {lang === 'id' ? 'Cek di SCAN →' : 'View SCAN →'}
+            </button>
+          </div>
+
+          <form onSubmit={handleTransfer} className="space-y-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                {lang === 'id' ? 'Penerima' : 'Recipient'}
               </label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {['Kelompok Tani Subak Nusantara', 'ABHYUDAYAN #002', 'Petani Kopi Luragung'].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setRecipient(p)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                      recipient === p
+                        ? 'bg-sky-50 border-sky-600 text-sky-900'
+                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
               <input
                 type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
+                value={recipient}
+                onChange={(e) => setRecipient(e.target.value)}
+                required
                 className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
               />
             </div>
-          </div>
 
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span>
-              {lang === 'id' ? '99% Ekosistem Warga' : '99% Citizen Ecosystem'} ·{' '}
-              {lang === 'id' ? '1% Genesis Fee Pemeliharaan' : '1% Maintenance Genesis Fee'}
-            </span>
-            <span className="font-mono-tabular font-bold text-emerald-700">Fee: 0 ABH</span>
-          </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {lang === 'id' ? 'Jumlah (ABH)' : 'Amount (ABH)'}
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  max={balanceAbh}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  required
+                  className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  {lang === 'id' ? 'Catatan' : 'Note'}
+                </label>
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                />
+              </div>
+            </div>
 
-          <button
-            type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors cursor-pointer"
-          >
-            <ArrowUpRight className="w-4 h-4" />
-            <span>{lang === 'id' ? 'Kirim ABH Sekarang' : 'Send ABH Now'}</span>
-          </button>
-        </form>
-      </section>
+            <button
+              type="submit"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+            >
+              <ArrowUpRight className="w-4 h-4" />
+              <span>{lang === 'id' ? 'Kirim ABH (Fee 0)' : 'Send ABH (0 Fee)'}</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <QrPaymentModal
+        isOpen={qrModalOpen}
+        initialMode={qrModalMode}
+        onClose={() => setQrModalOpen(false)}
+      />
     </div>
   );
 };

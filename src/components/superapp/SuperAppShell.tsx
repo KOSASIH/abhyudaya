@@ -6,6 +6,7 @@ import {
   Home,
   SearchCheck,
   ShoppingBag,
+  Trophy,
   Vote,
   Wallet,
   X,
@@ -24,11 +25,13 @@ export const SuperAppShell: React.FC = () => {
   const {
     lang,
     setLang,
+    setMainView,
     activeTab,
     setActiveTab,
     digitalSoulId,
     citizenName,
     balanceAbh,
+    streakDays,
     lastToast,
     dismissToast,
   } = useAbhyudaya();
@@ -41,72 +44,86 @@ export const SuperAppShell: React.FC = () => {
     shortEn: string;
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
-    { id: 'home', labelId: 'HOME', labelEn: 'HOME', shortId: 'Home', shortEn: 'Home', icon: Home },
-    { id: 'wallet', labelId: 'WALLET', labelEn: 'WALLET', shortId: 'Wallet', shortEn: 'Wallet', icon: Wallet },
-    { id: 'market', labelId: 'MARKET', labelEn: 'MARKET', shortId: 'Market', shortEn: 'Market', icon: ShoppingBag },
-    { id: 'health', labelId: 'HEALTH', labelEn: 'HEALTH', shortId: 'Health', shortEn: 'Health', icon: HeartPulse },
-    { id: 'edu', labelId: 'EDU', labelEn: 'EDU', shortId: 'Edu', shortEn: 'Edu', icon: GraduationCap },
-    { id: 'governance', labelId: 'GOVERNANCE', labelEn: 'GOVERNANCE', shortId: 'Vote', shortEn: 'Vote', icon: Vote },
-    { id: 'scan', labelId: 'SCAN', labelEn: 'SCAN', shortId: 'Scan', shortEn: 'Scan', icon: SearchCheck },
+    { id: 'home', labelId: 'Home', labelEn: 'Home', shortId: 'Home', shortEn: 'Home', icon: Home },
+    { id: 'wallet', labelId: 'Wallet', labelEn: 'Wallet', shortId: 'Wallet', shortEn: 'Wallet', icon: Wallet },
+    { id: 'market', labelId: 'Market', labelEn: 'Market', shortId: 'Market', shortEn: 'Market', icon: ShoppingBag },
+    { id: 'health', labelId: 'Health', labelEn: 'Health', shortId: 'Health', shortEn: 'Health', icon: HeartPulse },
+    { id: 'edu', labelId: 'Edu', labelEn: 'Edu', shortId: 'Edu', shortEn: 'Edu', icon: GraduationCap },
+    { id: 'governance', labelId: 'Vote', labelEn: 'Vote', shortId: 'Vote', shortEn: 'Vote', icon: Vote },
+    { id: 'scan', labelId: 'Scan', labelEn: 'Scan', shortId: 'Scan', shortEn: 'Scan', icon: SearchCheck },
   ];
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] pb-20 lg:pb-12">
-      {/* Public Release Version Strip */}
-      <div className="border-b border-amber-200/80 bg-gradient-to-r from-amber-50/70 via-white to-sky-50/70">
+      {/* V2 ABHYUDAYAN Banner Strip */}
+      <div className="border-b border-amber-200/80 bg-gradient-to-r from-amber-50/80 via-white to-sky-50/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="font-mono-tabular font-semibold text-sky-900">
-            ABHYUDAYA - v1.0 Genesis - PUBLIC - Web4 Eternal System
+          <span className="font-mono-tabular font-bold text-sky-900">
+            ABHYUDAYA v2.0 · THE ABHYUDAYAN ERA · Web4 Eternal System
           </span>
-          <span className="text-slate-600">
+          <span className="text-slate-700 font-medium">
             {citizenName} · {digitalSoulId}
           </span>
         </div>
       </div>
 
-      {/* Compact Workspace Bar */}
+      {/* Compact Workspace Strip */}
       <div className="bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-            <span className="font-semibold text-slate-900">
-              {lang === 'id' ? 'Saldo Pioneer' : 'Pioneer Balance'}
+            <span className="font-bold text-slate-900">
+              {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}:
             </span>
-            <span className="font-mono-tabular font-bold text-amber-800">
+            <span className="font-mono-tabular font-extrabold text-amber-800">
               {balanceAbh} ABH
             </span>
             <span aria-hidden="true" className="text-slate-300">
               ·
             </span>
-            <span className="text-xs text-slate-500">
-              {lang === 'id' ? 'Versi Public Aman (Tanpa Kunci Pribadi)' : 'Safe Public Demo (No Private Keys)'}
+            <span className="font-semibold text-amber-900">
+              Streak: {streakDays} {lang === 'id' ? 'Hari' : 'Days'} 🔥
             </span>
           </div>
 
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setLang('id')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                lang === 'id' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-              }`}
+              onClick={() => {
+                setMainView('leaderboard');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 rounded-lg cursor-pointer"
             >
-              ID
+              <Trophy className="w-3.5 h-3.5" />
+              <span>{lang === 'id' ? 'Peringkat #1' : 'Rank #1'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setLang('en')}
-              className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${
-                lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
-              }`}
-            >
-              EN
-            </button>
+
+            <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setLang('id')}
+                className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
+                  lang === 'id' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
+                  lang === 'en' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* 7-Tab Single-Navigation Bar */}
+        {/* 7-Tab Navigation (Home, Wallet, Market, Health, Edu, Vote, Scan) */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
-          <nav aria-label="ABHYUDAYA Super-App Demo Tabs" className="flex items-center gap-1 border-t border-slate-100 pt-1">
+          <nav aria-label="ABHYUDAYA 7-Tab Super-App" className="flex items-center gap-1 border-t border-slate-100 pt-1">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -115,9 +132,9 @@ export const SuperAppShell: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px] ${
+                  className={`inline-flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[48px] ${
                     isActive
-                      ? 'border-sky-700 text-sky-900 bg-sky-50/50'
+                      ? 'border-sky-700 text-sky-950 bg-sky-50/60'
                       : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
@@ -136,14 +153,14 @@ export const SuperAppShell: React.FC = () => {
           <div className="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl px-4 py-3 text-xs sm:text-sm">
             <div className="flex items-center gap-2.5 min-w-0">
               <Activity className="w-4 h-4 text-emerald-700 shrink-0" />
-              <span className="font-medium truncate">{lastToast.message}</span>
+              <span className="font-semibold truncate">{lastToast.message}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {activeTab !== 'scan' && (
                 <button
                   type="button"
                   onClick={() => setActiveTab('scan')}
-                  className="px-2.5 py-1 text-xs font-semibold text-sky-900 bg-white border border-sky-200 rounded-md hover:bg-sky-50 cursor-pointer whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-bold text-sky-900 bg-white border border-sky-200 rounded-lg hover:bg-sky-50 cursor-pointer whitespace-nowrap"
                 >
                   {lang === 'id' ? 'Lihat di SCAN' : 'View in SCAN'}
                 </button>
@@ -161,7 +178,7 @@ export const SuperAppShell: React.FC = () => {
         </div>
       )}
 
-      {/* Active Tab Content */}
+      {/* Active Tab View */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {activeTab === 'home' && <HomeTab />}
         {activeTab === 'wallet' && <WalletTab />}
@@ -172,7 +189,7 @@ export const SuperAppShell: React.FC = () => {
         {activeTab === 'scan' && <ScanTab />}
       </main>
 
-      {/* Mobile Bottom Thumb-Zone Bar */}
+      {/* Mobile Bottom Thumb-Zone Navigation (7 tabs) */}
       <nav
         aria-label="Mobile Quick Navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-7 h-14"
@@ -189,7 +206,7 @@ export const SuperAppShell: React.FC = () => {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`flex flex-col items-center justify-center min-h-[44px] px-0.5 cursor-pointer ${
-                isActive ? 'text-sky-800 font-semibold' : 'text-slate-500'
+                isActive ? 'text-sky-800 font-bold' : 'text-slate-500'
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-amber-700' : ''}`} />

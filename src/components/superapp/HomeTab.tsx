@@ -1,11 +1,23 @@
 import React, { useState } from 'react';
-import { Globe2, Languages, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import {
+  Flame,
+  Globe2,
+  Languages,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Trophy,
+  Wallet,
+} from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { INTELLIGENCE_LAYERS } from '../../data/initialData';
 
 export const HomeTab: React.FC = () => {
   const {
     lang,
+    citizenName,
+    balanceAbh,
+    streakDays,
     prosperousHumans,
     dailyTransactionsAbh,
     earthStatus,
@@ -15,6 +27,7 @@ export const HomeTab: React.FC = () => {
     sendAssistantPrompt,
     triggerAoiRebalance,
     openSuperAppTab,
+    setMainView,
   } = useAbhyudaya();
 
   const [promptInput, setPromptInput] = useState('');
@@ -32,75 +45,148 @@ export const HomeTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Exact Public Home Dashboard Metrics */}
+      {/* Greeting Banner: Selamat Datang, ABHYUDAYAN #001 + Balance + Streak + Rank */}
+      <div className="bg-gradient-to-r from-amber-50 via-white to-sky-50 border border-amber-300/90 rounded-2xl p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold text-amber-800 tracking-wide">
+              {lang === 'id'
+                ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru.'
+                : 'Not Pioneers. We Are ABHYUDAYAN - Builders of a New Civilization.'}
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              {lang === 'id' ? `Selamat Datang, ${citizenName}` : `Welcome, ${citizenName}`}
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              onClick={() => openSuperAppTab('wallet')}
+              className="px-4 py-2.5 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer"
+            >
+              {lang === 'id' ? 'Klaim UBI & Wallet' : 'Claim UBI & Wallet'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMainView('leaderboard');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer"
+            >
+              {lang === 'id' ? 'Lihat Peringkat' : 'View Leaderboard'}
+            </button>
+          </div>
+        </div>
+
+        {/* Summary Trio: Saldo + Streak + Peringkat */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <Wallet className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                {lang === 'id' ? 'Saldo ABHYUDAYAN' : 'ABHYUDAYAN Balance'}
+              </p>
+              <p className="font-mono-tabular text-xl font-extrabold text-slate-900">{balanceAbh} ABH</p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
+              <Flame className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                {lang === 'id' ? 'Streak UBI Harian' : 'Daily UBI Streak'}
+              </p>
+              <p className="font-display text-lg font-extrabold text-slate-900">
+                {streakDays} {lang === 'id' ? 'Hari Berturut-turut' : 'Days in a Row'} 🔥
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
+              <Trophy className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-slate-500">
+                {lang === 'id' ? 'Peringkat Dunia' : 'Global Rank'}
+              </p>
+              <p className="font-display text-lg font-extrabold text-sky-900">
+                #1 Top ABHYUDAYAN
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* World Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             {lang === 'id' ? 'Total Manusia Sejahtera Hari Ini' : 'Prosperous Humans Today'}
           </p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900 mt-1.5">
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">
             {prosperousHumans.toLocaleString('id-ID')}
           </p>
           <p className="text-xs text-sky-700 mt-1">
-            {lang === 'id' ? 'Warga aktif penerima manfaat' : 'Active citizen beneficiaries'}
+            {lang === 'id' ? 'Warga ABHYUDAYAN terhubung' : 'Connected ABHYUDAYAN citizens'}
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             {lang === 'id' ? 'Total Transaksi Hari Ini' : 'Total Transactions Today'}
           </p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900 mt-1.5">
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">
             {dailyTransactionsAbh.toLocaleString('id-ID')} ABH
           </p>
-          <p className="text-xs text-amber-800 mt-1">
-            {lang === 'id' ? '0% biaya transaksi · 0% korupsi' : '0% fee · 0% corruption'}
-          </p>
+          <p className="text-xs text-amber-800 mt-1">Fee 0 ABH · 0% Korupsi</p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             {lang === 'id' ? 'Nilai Stabil 1 ABH' : 'Stable 1 ABH Parity'}
           </p>
-          <p className="font-mono-tabular text-2xl font-bold text-slate-900 mt-1.5">
-            1.00 ABH
-          </p>
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">1.00 ABH</p>
           <p className="text-xs text-slate-700 mt-1">
             = 1 Kg {lang === 'id' ? 'Beras' : 'Rice'} + 1 L {lang === 'id' ? 'Air' : 'Water'} + 1 kWh
           </p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-medium text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             {lang === 'id' ? 'Status Bumi' : 'Earth Status'}
           </p>
           <div className="flex items-center gap-2 mt-1.5">
             <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0" />
-            <span className="font-display text-2xl font-bold text-emerald-800">
+            <span className="font-display text-2xl font-extrabold text-emerald-800">
               {earthStatus === 'healthy' ? 'SEHAT' : 'SIAGA'}
             </span>
           </div>
-          <p className="text-xs text-slate-600 mt-1">
-            {lang === 'id' ? '1.000.000+ Node Abadi Aktif' : '1,000,000+ Eternal Nodes Active'}
-          </p>
+          <p className="text-xs text-slate-600 mt-1">1.000.000+ Node Abadi Aktif</p>
         </div>
       </div>
 
       {/* Pesan AOI */}
-      <div className="bg-gradient-to-r from-amber-50/80 via-white to-sky-50/80 border border-amber-300/80 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-            <Globe2 className="w-4 h-4 text-sky-700" />
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold text-sky-800">
+            <Globe2 className="w-4 h-4" />
             <span>{lang === 'id' ? 'Pesan AOI Hari Ini' : 'Daily AOI Message'}</span>
           </div>
-          <p className="text-base sm:text-lg font-semibold text-slate-900">
+          <p className="text-base sm:text-lg font-bold text-slate-900">
             “{lang === 'id' ? aoiDailyMessageId : aoiDailyMessageEn}”
           </p>
         </div>
         <button
           type="button"
           onClick={() => openSuperAppTab('scan')}
-          className="px-4 py-2.5 text-xs sm:text-sm font-semibold text-sky-900 bg-white border border-sky-200 hover:bg-sky-50 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
+          className="px-4 py-2.5 text-sm font-bold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
         >
           {lang === 'id' ? 'Buka ABHYUDAYA SCAN' : 'Open ABHYUDAYA SCAN'}
         </button>
@@ -111,9 +197,7 @@ export const HomeTab: React.FC = () => {
         <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                ABHYUDAYA ASSISTANT
-              </h2>
+              <h2 className="font-display text-lg font-bold text-slate-900">ABHYUDAYA ASSISTANT</h2>
               <p className="text-xs text-slate-500">
                 {lang === 'id' ? 'Lapis 1 AI · Asisten gratis 7.000 bahasa' : 'Layer 1 AI · Free 7,000-language assistant'}
               </p>
@@ -124,35 +208,33 @@ export const HomeTab: React.FC = () => {
                 value={targetTranslateLang}
                 onChange={(e) => setTargetTranslateLang(e.target.value)}
                 aria-label="Target language"
-                className="text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
               >
                 <option value="Bahasa Indonesia">Bahasa Indonesia</option>
                 <option value="English">English</option>
                 <option value="Basa Jawa">Basa Jawa</option>
                 <option value="Sunda">Basa Sunda</option>
-                <option value="Arabic">العربية</option>
-                <option value="Mandarin">中文</option>
               </select>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
             {[
-              lang === 'id' ? 'Cek harga beras & nilai ABH' : 'Check rice price & ABH value',
-              lang === 'id' ? 'Cara terima UBI +1 ABH harian' : 'How to claim +1 ABH daily UBI',
+              lang === 'id' ? 'Cara belanja di Toko Petani' : 'How to shop at Toko Petani',
+              lang === 'id' ? 'Info Streak UBI & Referral' : 'UBI Streak & Referral info',
             ].map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => sendAssistantPrompt(q, targetTranslateLang)}
-                className="px-3 py-1.5 text-xs font-medium text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg cursor-pointer"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+          <div className="space-y-3 max-h-52 overflow-y-auto pr-1">
             {assistantMessages.map((msg) => (
               <div
                 key={msg.id}
@@ -167,7 +249,7 @@ export const HomeTab: React.FC = () => {
             ))}
           </div>
 
-          <form onSubmit={handleAsk} className="flex items-center gap-2 pt-1">
+          <form onSubmit={handleAsk} className="flex items-center gap-2">
             <input
               type="text"
               value={promptInput}
@@ -177,7 +259,7 @@ export const HomeTab: React.FC = () => {
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer shrink-0"
             >
               <Send className="w-4 h-4" />
               <span>{lang === 'id' ? 'Kirim' : 'Ask'}</span>
@@ -191,7 +273,7 @@ export const HomeTab: React.FC = () => {
               {lang === 'id' ? '8 Lapis Kecerdasan Aktif' : '8 Active Intelligence Layers'}
             </h2>
             <p className="text-xs text-slate-500">
-              {lang === 'id' ? 'Klik lapisan untuk melihat cara kerjanya' : 'Select any layer to inspect its function'}
+              {lang === 'id' ? 'Pilih lapisan untuk menguji siklus otonom ke SCAN' : 'Select a layer to log an autonomous cycle to SCAN'}
             </p>
           </div>
 
@@ -210,16 +292,17 @@ export const HomeTab: React.FC = () => {
                   }`}
                 >
                   <div className="font-mono-tabular text-[11px]">L{layer.level}</div>
-                  <div className="text-[11px] font-semibold truncate">{layer.code.replace('Autonomous ', 'A-')}</div>
+                  <div className="text-[11px] font-bold truncate">
+                    {layer.code.replace('Autonomous ', 'A-')}
+                  </div>
                 </button>
               );
             })}
           </div>
 
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-2">
-            <p className="font-mono-tabular text-xs font-semibold text-amber-800">
-              {lang === 'id' ? `Lapis ${selectedLayer.level}` : `Layer ${selectedLayer.level}`} ·{' '}
-              {selectedLayer.code}
+          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-1.5">
+            <p className="font-mono-tabular text-xs font-bold text-amber-800">
+              Lapis {selectedLayer.level} · {selectedLayer.code}
             </p>
             <h3 className="font-display text-base font-bold text-slate-900">
               {lang === 'id' ? selectedLayer.nameId : selectedLayer.nameEn}
@@ -232,13 +315,11 @@ export const HomeTab: React.FC = () => {
           <button
             type="button"
             onClick={() => triggerAoiRebalance(selectedLayer.level, selectedLayer.code)}
-            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-amber-700 hover:bg-amber-800 rounded-xl transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-amber-700 hover:bg-amber-800 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>
-              {lang === 'id'
-                ? `Jalankan Siklus ${selectedLayer.code} ke SCAN`
-                : `Run ${selectedLayer.code} Cycle to SCAN`}
+              {lang === 'id' ? `Catat Siklus ${selectedLayer.code} ke SCAN` : `Log ${selectedLayer.code} Cycle to SCAN`}
             </span>
           </button>
         </section>

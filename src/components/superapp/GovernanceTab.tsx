@@ -34,13 +34,13 @@ export const GovernanceTab: React.FC = () => {
         <div className="space-y-1">
           <h2 className="font-display text-xl font-bold text-slate-900">
             {lang === 'id'
-              ? 'ABHYUDAYA GOVERNANCE — Voting Dunia (1 Manusia = 1 Suara)'
-              : 'ABHYUDAYA GOVERNANCE — Global Vote (1 Human = 1 Vote)'}
+              ? 'ABHYUDAYA VOTE — Demokrasi ABHYUDAYAN (1 ABHYUDAYAN = 1 Suara)'
+              : 'ABHYUDAYA VOTE — ABHYUDAYAN Democracy (1 ABHYUDAYAN = 1 Vote)'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             {lang === 'id'
-              ? 'Semua suara tercatat di blockchain dan langsung dieksekusi AOI tanpa manipulasi.'
-              : 'Every vote is permanently recorded on-chain and executed by AOI without manipulation.'}
+              ? 'Semua suara ABHYUDAYAN tercatat di SCAN dan langsung dieksekusi secara transparan tanpa manipulasi.'
+              : 'Every ABHYUDAYAN vote is recorded on SCAN and executed transparently without manipulation.'}
           </p>
         </div>
 

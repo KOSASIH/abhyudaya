@@ -1,26 +1,23 @@
 import React, { useState } from 'react';
 import { Lock, Search, ShieldCheck, X } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
-import { ScanCategory, ScanTransaction } from '../../types/abhyudaya';
+import { ScanFilter, ScanTransaction } from '../../types/abhyudaya';
 
 export const ScanTab: React.FC = () => {
   const { lang, transactions } = useAbhyudaya();
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<ScanCategory>('all');
+  const [filter, setFilter] = useState<ScanFilter>('all');
   const [selectedTx, setSelectedTx] = useState<ScanTransaction | null>(null);
 
-  const filterButtons: { id: ScanCategory; labelId: string; labelEn: string }[] = [
-    { id: 'all', labelId: 'Semua Transaksi', labelEn: 'All Transactions' },
-    { id: 'wallet', labelId: 'Wallet & UBI', labelEn: 'Wallet & UBI' },
-    { id: 'market', labelId: 'Market', labelEn: 'Market' },
-    { id: 'health', labelId: 'Health', labelEn: 'Health' },
-    { id: 'edu', labelId: 'Edu', labelEn: 'Edu' },
-    { id: 'governance', labelId: 'Governance', labelEn: 'Governance' },
-    { id: 'public', labelId: 'Audit Publik', labelEn: 'Public Audit' },
+  const filterButtons: { id: ScanFilter; labelId: string; labelEn: string }[] = [
+    { id: 'all', labelId: 'Semua', labelEn: 'All' },
+    { id: 'abhyudayan', labelId: 'ABHYUDAYAN', labelEn: 'ABHYUDAYAN' },
+    { id: 'petani', labelId: 'Petani', labelEn: 'Farmers' },
+    { id: 'ubi', labelId: 'UBI', labelEn: 'UBI' },
   ];
 
   const filtered = transactions.filter((tx) => {
-    const matchesCat = category === 'all' || tx.category === category;
+    const matchesTag = filter === 'all' || tx.tags.includes(filter);
     const q = search.trim().toLowerCase();
     const matchesSearch =
       !q ||
@@ -29,8 +26,9 @@ export const ScanTab: React.FC = () => {
       tx.titleId.toLowerCase().includes(q) ||
       tx.titleEn.toLowerCase().includes(q) ||
       tx.from.toLowerCase().includes(q) ||
-      tx.to.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
+      tx.to.toLowerCase().includes(q) ||
+      tx.verifiedByLayer.toLowerCase().includes(q);
+    return matchesTag && matchesSearch;
   });
 
   return (
@@ -45,8 +43,8 @@ export const ScanTab: React.FC = () => {
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
               {lang === 'id'
-                ? 'Semua transaksi dari Wallet, Market, Health, Edu, dan Governance otomatis muncul di sini secara transparan tanpa data rahasia.'
-                : 'All activity across Wallet, Market, Health, Edu, and Governance appears here automatically with zero private secrets.'}
+                ? 'Seluruh transaksi dari Wallet, Toko Petani, QR Bayar, Referral, Streak UBI, Health, Edu, dan Vote otomatis tercatat permanen dengan Fee 0.'
+                : 'All activity across Wallet, Toko Petani, QR Pay, Referral, UBI Streaks, Health, Edu, and Vote is logged permanently at 0 Fee.'}
             </p>
           </div>
 
@@ -56,7 +54,9 @@ export const ScanTab: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={lang === 'id' ? 'Cari TX #001, beras, hash...' : 'Search TX #001, rice, hash...'}
+              placeholder={
+                lang === 'id' ? 'Cari TX #001, beras, ABHYUDAYAN...' : 'Search TX #001, rice, ABHYUDAYAN...'
+              }
               className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
             />
           </div>
@@ -64,13 +64,13 @@ export const ScanTab: React.FC = () => {
 
         <div className="flex flex-wrap gap-2">
           {filterButtons.map((btn) => {
-            const active = category === btn.id;
+            const active = filter === btn.id;
             return (
               <button
                 key={btn.id}
                 type="button"
-                onClick={() => setCategory(btn.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                onClick={() => setFilter(btn.id)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer min-h-[40px] ${
                   active
                     ? 'bg-sky-700 border-sky-700 text-white'
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-amber-400'
@@ -93,7 +93,7 @@ export const ScanTab: React.FC = () => {
                 <th className="py-3 px-4 font-semibold">{lang === 'id' ? 'Transaksi' : 'Transaction'}</th>
                 <th className="py-3 px-4 font-semibold">{lang === 'id' ? 'Dari → Ke' : 'From → To'}</th>
                 <th className="py-3 px-4 font-semibold text-right">{lang === 'id' ? 'Nilai' : 'Amount'}</th>
-                <th className="py-3 px-4 font-semibold text-right">{lang === 'id' ? 'Status' : 'Status'}</th>
+                <th className="py-3 px-4 font-semibold text-right">{lang === 'id' ? 'Verifikasi' : 'Verification'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -135,9 +135,9 @@ export const ScanTab: React.FC = () => {
                   </td>
 
                   <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>{lang === 'id' ? 'Tercatat' : 'Verified'}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'id' ? 'Terverifikasi ABHYUDAYAN' : 'Verified ABHYUDAYAN'}</span>
                     </span>
                   </td>
                 </tr>
@@ -154,7 +154,7 @@ export const ScanTab: React.FC = () => {
               <ShieldCheck className="w-5 h-5 text-sky-700" />
               <div>
                 <h3 className="font-display text-lg font-bold text-slate-900">
-                  {selectedTx.txCode} · {lang === 'id' ? 'Catatan Publik ABHYUDAYA CHAIN' : 'ABHYUDAYA CHAIN Public Record'}
+                  {selectedTx.txCode} · {lang === 'id' ? 'Terverifikasi ABHYUDAYAN' : 'Verified ABHYUDAYAN'}
                 </h3>
                 <p className="font-mono-tabular text-xs text-slate-500">{selectedTx.hash}</p>
               </div>

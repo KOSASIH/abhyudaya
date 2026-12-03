@@ -1,57 +1,58 @@
 import React, { useState } from 'react';
-import { Globe2, PackageCheck, ShoppingBag } from 'lucide-react';
+import { Camera, PackageCheck, QrCode, ShoppingBag } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
+import { QrPaymentModal } from '../QrPaymentModal';
 
 export const MarketTab: React.FC = () => {
-  const { lang, marketProducts, buyMarketProduct, balanceAbh, claimDailyUbi } = useAbhyudaya();
-  const [buyerCountry, setBuyerCountry] = useState('Indonesia');
+  const { lang, marketProducts, buyMarketProduct, balanceAbh } = useAbhyudaya();
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('scan');
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header: Toko Petani + QR Buttons */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h2 className="font-display text-xl font-bold text-slate-900">
-            {lang === 'id'
-              ? 'ABHYUDAYA MARKET — Pasar Rakyat Tanpa Perantara'
-              : 'ABHYUDAYA MARKET — Direct Citizens Market'}
+          <p className="text-xs font-bold text-emerald-700">TANPA TENGKULAK · FEE 0 ABH</p>
+          <h2 className="font-display text-2xl font-extrabold text-slate-900">
+            {lang === 'id' ? 'Toko Petani ABHYUDAYA' : 'ABHYUDAYA Farmers Market'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             {lang === 'id'
-              ? 'Beli langsung dari petani & pengrajin. Saldo ABH otomatis berkurang dan transaksi muncul di SCAN.'
-              : 'Buy directly from growers & artisans. ABH updates instantly and records on SCAN.'}
+              ? `Saldo Anda: ${balanceAbh} ABH. Beli langsung dari petani atau gunakan QR Bayar dalam 1 detik.`
+              : `Your balance: ${balanceAbh} ABH. Buy directly from growers or pay via QR in 1 second.`}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-            <Globe2 className="w-4 h-4 text-sky-700" />
-            <select
-              value={buyerCountry}
-              onChange={(e) => setBuyerCountry(e.target.value)}
-              aria-label="Destination"
-              className="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none"
-            >
-              <option value="Indonesia">Tujuan: Indonesia</option>
-              <option value="Amerika Serikat">Tujuan: Amerika Serikat</option>
-              <option value="Jepang">Tujuan: Jepang</option>
-              <option value="India">Tujuan: India</option>
-            </select>
-          </div>
-          {balanceAbh < 5 && (
-            <button
-              type="button"
-              onClick={claimDailyUbi}
-              className="px-3 py-2 text-xs font-semibold text-amber-950 bg-[#FFD700] rounded-xl cursor-pointer"
-            >
-              +1 ABH UBI
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setQrModalMode('show');
+              setQrModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-3 text-sm font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>{lang === 'id' ? 'Bayar Pakai QR' : 'Pay with QR'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setQrModalMode('scan');
+              setQrModalOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-4 py-3 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer min-h-[48px]"
+          >
+            <Camera className="w-4 h-4" />
+            <span>{lang === 'id' ? 'Scan QR Petani' : 'Scan Farmer QR'}</span>
+          </button>
         </div>
       </div>
 
-      {/* 3 Featured Public Products */}
+      {/* 3 Toko Petani Products with Photos & Live Stock */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {marketProducts.map((item) => {
           const hasImg = item.image && !imgErrors[item.id];
@@ -80,14 +81,14 @@ export const MarketTab: React.FC = () => {
                 <div className="p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>{item.originRegion}</span>
-                    <span className="text-emerald-700 font-medium">
-                      {lang === 'id' ? `Hemat ${item.middlemanSavedPct}%` : `Saves ${item.middlemanSavedPct}%`}
+                    <span className="font-mono-tabular font-bold text-emerald-700">
+                      {lang === 'id' ? `Stok: ${item.stock}` : `Stock: ${item.stock}`}
                     </span>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-slate-900">
+                  <h3 className="font-display text-xl font-extrabold text-slate-900">
                     {lang === 'id' ? item.titleId : item.titleEn}
                   </h3>
-                  <p className="text-xs font-medium text-sky-800">{item.sellerName}</p>
+                  <p className="text-xs font-semibold text-sky-800">{item.sellerName}</p>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                     {lang === 'id' ? item.descriptionId : item.descriptionEn}
                   </p>
@@ -96,7 +97,7 @@ export const MarketTab: React.FC = () => {
 
               <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-3">
                 <div className="flex items-baseline justify-between">
-                  <span className="font-mono-tabular text-2xl font-bold text-slate-900">
+                  <span className="font-mono-tabular text-2xl font-extrabold text-slate-900">
                     {item.priceAbh} ABH
                   </span>
                   <span className="text-xs text-slate-500">
@@ -106,17 +107,32 @@ export const MarketTab: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => buyMarketProduct(item, buyerCountry)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-semibold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors cursor-pointer"
+                  disabled={item.stock <= 0}
+                  onClick={() => buyMarketProduct(item, 'Indonesia')}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer min-h-[48px]"
                 >
                   <PackageCheck className="w-4 h-4" />
-                  <span>{lang === 'id' ? `Beli (${item.priceAbh} ABH)` : `Buy (${item.priceAbh} ABH)`}</span>
+                  <span>
+                    {item.stock > 0
+                      ? lang === 'id'
+                        ? `Beli Langsung (${item.priceAbh} ABH)`
+                        : `Buy Direct (${item.priceAbh} ABH)`
+                      : lang === 'id'
+                      ? 'Stok Habis'
+                      : 'Out of Stock'}
+                  </span>
                 </button>
               </div>
             </article>
           );
         })}
       </div>
+
+      <QrPaymentModal
+        isOpen={qrModalOpen}
+        initialMode={qrModalMode}
+        onClose={() => setQrModalOpen(false)}
+      />
     </div>
   );
 };
