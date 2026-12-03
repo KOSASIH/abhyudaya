@@ -1,0 +1,6 @@
+{
+  "name": "ABHYUDAYA",
+  "description": "ABHYUDAYA SABHYATA — Peradaban Yang Makmur, Sejahtera, Damai dan Sentosa - Untuk Semua Makhluk, Untuk Selamanya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
