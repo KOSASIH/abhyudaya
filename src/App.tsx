@@ -3,6 +3,8 @@ import { AbhyudayaProvider, useAbhyudaya } from './context/AbhyudayaContext';
 import { TopBar } from './components/TopBar';
 import { LandingView } from './components/LandingView';
 import { LeaderboardView } from './components/LeaderboardView';
+import { ProfileView } from './components/ProfileView';
+import { CompleteProfileModal } from './components/CompleteProfileModal';
 import { WhitepaperView } from './components/WhitepaperView';
 import { RoadmapView } from './components/RoadmapView';
 import { GitHubPublicView } from './components/GitHubPublicView';
@@ -19,10 +21,13 @@ const AbhyudayaRoot: React.FC = () => {
         {mainView === 'landing' && <LandingView />}
         {mainView === 'app' && <SuperAppShell />}
         {mainView === 'leaderboard' && <LeaderboardView />}
+        {mainView === 'profile' && <ProfileView />}
         {mainView === 'whitepaper' && <WhitepaperView />}
         {mainView === 'roadmap' && <RoadmapView />}
         {mainView === 'github' && <GitHubPublicView />}
       </div>
+
+      <CompleteProfileModal />
 
       {/* Clean V2 Public Footer */}
       {mainView !== 'app' && (

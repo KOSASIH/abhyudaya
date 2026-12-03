@@ -1,13 +1,18 @@
 import React, { useState } from 'react';
-import { Lock, Search, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Loader2, Lock, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { ScanFilter, ScanTransaction } from '../../types/abhyudaya';
+import { auditScanWithAoi } from '../../services/aoiClient';
 
 export const ScanTab: React.FC = () => {
   const { lang, transactions } = useAbhyudaya();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ScanFilter>('all');
   const [selectedTx, setSelectedTx] = useState<ScanTransaction | null>(null);
+
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditReport, setAuditReport] = useState<string | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
 
   const filterButtons: { id: ScanFilter; labelId: string; labelEn: string }[] = [
     { id: 'all', labelId: 'Semua', labelEn: 'All' },
@@ -31,6 +36,20 @@ export const ScanTab: React.FC = () => {
     return matchesTag && matchesSearch;
   });
 
+  const handleRunAudit = async () => {
+    if (auditLoading) return;
+    setAuditLoading(true);
+    setAuditError(null);
+    try {
+      const res = await auditScanWithAoi({ transactions, lang });
+      setAuditReport(res.auditReport);
+    } catch (err) {
+      setAuditError(err instanceof Error ? err.message : 'Gagal menjalankan Audit AI.');
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
@@ -43,22 +62,34 @@ export const ScanTab: React.FC = () => {
             </h2>
             <p className="text-xs sm:text-sm text-slate-600">
               {lang === 'id'
-                ? 'Seluruh transaksi dari Wallet, Toko Petani, QR Bayar, Referral, Streak UBI, Health, Edu, dan Vote otomatis tercatat permanen dengan Fee 0.'
-                : 'All activity across Wallet, Toko Petani, QR Pay, Referral, UBI Streaks, Health, Edu, and Vote is logged permanently at 0 Fee.'}
+                ? 'Seluruh transaksi dari Wallet, Toko Petani, QR Bayar, Referral, Streak UBI, Verifikasi Profil, Health, Edu, dan Vote otomatis tercatat permanen dengan Fee 0.'
+                : 'All activity across Wallet, Toko Petani, QR Pay, Referral, UBI Streaks, Profile Verification, Health, Edu, and Vote is logged permanently at 0 Fee.'}
             </p>
           </div>
 
-          <div className="relative w-full lg:w-80">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                lang === 'id' ? 'Cari TX #001, beras, ABHYUDAYAN...' : 'Search TX #001, rice, ABHYUDAYAN...'
-              }
-              className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={
+                  lang === 'id' ? 'Cari TX #001, beras, ABHYUDAYAN...' : 'Search TX #001, rice, ABHYUDAYAN...'
+                }
+                className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={auditLoading}
+              onClick={handleRunAudit}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl cursor-pointer whitespace-nowrap"
+            >
+              {auditLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              <span>{lang === 'id' ? 'Audit Cerdas AOI' : 'Run AI Audit'}</span>
+            </button>
           </div>
         </div>
 
@@ -81,6 +112,31 @@ export const ScanTab: React.FC = () => {
             );
           })}
         </div>
+
+        {auditError && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{auditError}</span>
+          </div>
+        )}
+
+        {auditReport && (
+          <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-extrabold text-emerald-900">
+              <span>Lapis 8 AOI · Laporan Audit Transparansi Live</span>
+              <button
+                type="button"
+                onClick={() => setAuditReport(null)}
+                className="text-emerald-800 hover:underline cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+            <p className="text-xs sm:text-sm text-emerald-950 leading-relaxed whitespace-pre-line">
+              {auditReport}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Ledger */}
@@ -129,9 +185,7 @@ export const ScanTab: React.FC = () => {
                     <div className="font-mono-tabular font-bold text-slate-900">
                       {tx.signedLabel}
                     </div>
-                    <div className="font-mono-tabular text-[11px] text-slate-500">
-                      Fee: 0 ABH
-                    </div>
+                    <div className="font-mono-tabular text-[11px] text-slate-500">Fee: 0 ABH</div>
                   </td>
 
                   <td className="py-3.5 px-4 align-top text-right whitespace-nowrap">

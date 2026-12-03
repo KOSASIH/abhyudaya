@@ -7,6 +7,7 @@ import {
   SearchCheck,
   ShoppingBag,
   Trophy,
+  UserCircle2,
   Vote,
   Wallet,
   X,
@@ -30,6 +31,8 @@ export const SuperAppShell: React.FC = () => {
     setActiveTab,
     digitalSoulId,
     citizenName,
+    profile,
+    setShowCompleteProfileModal,
     balanceAbh,
     streakDays,
     lastToast,
@@ -85,7 +88,33 @@ export const SuperAppShell: React.FC = () => {
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!profile.isVerified) {
+                  setShowCompleteProfileModal(true);
+                } else {
+                  setMainView('profile');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${
+                profile.isVerified
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-[#FFD700]/40 text-amber-950 border border-amber-400 hover:bg-[#FFD700]/60'
+              }`}
+            >
+              <UserCircle2 className="w-3.5 h-3.5" />
+              <span>
+                {profile.isVerified
+                  ? '✅ Terverifikasi'
+                  : lang === 'id'
+                  ? 'Lengkapi Profil (+5 ABH)'
+                  : 'Verify Profile (+5 ABH)'}
+              </span>
+            </button>
+
             <button
               type="button"
               onClick={() => {

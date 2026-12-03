@@ -15,12 +15,14 @@ import {
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
+import { PinConfirmModal } from '../PinConfirmModal';
 
 export const WalletTab: React.FC = () => {
   const {
     lang,
     digitalSoulId,
     citizenName,
+    profile,
     balanceAbh,
     balanceHistory,
     streakDays,
@@ -40,6 +42,7 @@ export const WalletTab: React.FC = () => {
   const [copiedRef, setCopiedRef] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('show');
+  const [pinModalOpen, setPinModalOpen] = useState(false);
 
   const parsedAmount = Number(amount) || 0;
 
@@ -65,10 +68,18 @@ export const WalletTab: React.FC = () => {
     }
   };
 
-  const handleTransfer = (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeTransfer = () => {
     const ok = sendAbh(recipient, parsedAmount, note);
     if (ok) setAmount('2');
+  };
+
+  const handleTransfer = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (profile.transactionPin) {
+      setPinModalOpen(true);
+      return;
+    }
+    executeTransfer();
   };
 
   return (
@@ -136,6 +147,11 @@ export const WalletTab: React.FC = () => {
                 <span className="font-mono-tabular truncate">{balanceAbh} kWh</span>
               </div>
             </div>
+            <p className="text-[11px] font-semibold text-emerald-800 pt-1">
+              {lang === 'id'
+                ? `Ketahanan Pangan Pribadi: Cukup untuk ±${Math.floor(balanceAbh / 0.5)} hari kebutuhan beras individu.`
+                : `Personal Food Resilience: Covers ~${Math.floor(balanceAbh / 0.5)} days of daily rice supply.`}
+            </p>
           </div>
 
           {/* QR Scan Bayar Buttons */}
@@ -397,6 +413,17 @@ export const WalletTab: React.FC = () => {
         isOpen={qrModalOpen}
         initialMode={qrModalMode}
         onClose={() => setQrModalOpen(false)}
+      />
+
+      <PinConfirmModal
+        isOpen={pinModalOpen}
+        actionSummary={
+          lang === 'id'
+            ? `Kirim ${parsedAmount} ABH ke ${recipient}`
+            : `Send ${parsedAmount} ABH to ${recipient}`
+        }
+        onClose={() => setPinModalOpen(false)}
+        onConfirmSuccess={executeTransfer}
       />
     </div>
   );

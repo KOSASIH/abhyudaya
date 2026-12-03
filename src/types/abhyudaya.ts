@@ -1,6 +1,13 @@
 export type Language = 'id' | 'en';
 
-export type MainView = 'landing' | 'app' | 'leaderboard' | 'whitepaper' | 'roadmap' | 'github';
+export type MainView =
+  | 'landing'
+  | 'app'
+  | 'leaderboard'
+  | 'profile'
+  | 'whitepaper'
+  | 'roadmap'
+  | 'github';
 
 export type AppTab =
   | 'home'
@@ -20,6 +27,37 @@ export type ScanCategory =
   | 'edu'
   | 'governance'
   | 'public';
+
+export interface AbhyudayanProfile {
+  // A. Data Diri
+  fullName: string;
+  nickname: string;
+  email: string;
+  whatsapp: string;
+  birthDate: string;
+  gender: 'Pria' | 'Wanita' | 'Lainnya' | '';
+
+  // B. Alamat Lengkap
+  streetAddress: string;
+  village: string;
+  district: string;
+  regency: string;
+  province: string;
+  postalCode: string;
+
+  // C. Data Peradaban
+  occupation: string;
+  abhyudayanRole: string;
+  motto: string;
+
+  // D. Keamanan
+  transactionPin: string;
+
+  // Status Verifikasi
+  isVerified: boolean;
+  verificationBonusClaimed: boolean;
+  updatedAt?: string;
+}
 
 export interface ScanTransaction {
   id: string;
@@ -115,6 +153,8 @@ export interface HealthDiagnosisResult {
   foodAdviceEn: string;
   restAdviceId: string;
   restAdviceEn: string;
+  herbalCare?: string;
+  urgencyLevel?: 'ringan' | 'pantau' | 'klinik';
   accuracyPct: string;
   savedToScan: boolean;
 }
@@ -140,6 +180,7 @@ export interface AssistantMessage {
   role: 'user' | 'assistant';
   text: string;
   timestamp: string;
+  isError?: boolean;
 }
 
 export interface LeaderboardEntry {

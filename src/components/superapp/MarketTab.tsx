@@ -1,13 +1,64 @@
 import React, { useState } from 'react';
-import { Camera, PackageCheck, QrCode, ShoppingBag } from 'lucide-react';
+import {
+  AlertCircle,
+  Camera,
+  Loader2,
+  PackageCheck,
+  QrCode,
+  ShoppingBag,
+  Sparkles,
+  Sprout,
+} from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
+import { PinConfirmModal } from '../PinConfirmModal';
+import { MarketProduct } from '../../types/abhyudaya';
+import { askFarmerAdvisor } from '../../services/aoiClient';
 
 export const MarketTab: React.FC = () => {
-  const { lang, marketProducts, buyMarketProduct, balanceAbh } = useAbhyudaya();
+  const { lang, profile, marketProducts, buyMarketProduct, balanceAbh } = useAbhyudaya();
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('scan');
+  const [pendingProduct, setPendingProduct] = useState<MarketProduct | null>(null);
+
+  // Smart Farmer & Agronomy AI Advisor State
+  const [advisorQuery, setAdvisorQuery] = useState('');
+  const [advisorAnswer, setAdvisorAnswer] = useState<string | null>(null);
+  const [advisorLoading, setAdvisorLoading] = useState(false);
+  const [advisorError, setAdvisorError] = useState<string | null>(null);
+
+  const handleBuyClick = (item: MarketProduct) => {
+    if (profile.transactionPin) {
+      setPendingProduct(item);
+      return;
+    }
+    buyMarketProduct(item, 'Indonesia');
+  };
+
+  const handleAskAdvisor = async (qOverride?: string) => {
+    const q = (qOverride ?? advisorQuery).trim();
+    if (!q || advisorLoading) return;
+    if (qOverride) setAdvisorQuery(qOverride);
+    setAdvisorLoading(true);
+    setAdvisorError(null);
+    try {
+      const region = profile.regency
+        ? `${profile.village ? `${profile.village}, ` : ''}${profile.regency}`
+        : 'Luragung, Kuningan';
+      const { answer } = await askFarmerAdvisor({
+        question: q,
+        region,
+        balanceAbh,
+        lang,
+      });
+      setAdvisorAnswer(answer);
+    } catch (err) {
+      setAdvisorError(err instanceof Error ? err.message : 'Gagal menghubungi Konsultan AI.');
+    } finally {
+      setAdvisorLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -108,7 +159,7 @@ export const MarketTab: React.FC = () => {
                 <button
                   type="button"
                   disabled={item.stock <= 0}
-                  onClick={() => buyMarketProduct(item, 'Indonesia')}
+                  onClick={() => handleBuyClick(item)}
                   className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer min-h-[48px]"
                 >
                   <PackageCheck className="w-4 h-4" />
@@ -128,10 +179,101 @@ export const MarketTab: React.FC = () => {
         })}
       </div>
 
+      {/* Smart Farmer & Agronomy AI Advisor */}
+      <section className="bg-white border border-emerald-300/90 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <p className="text-xs font-bold text-emerald-800">LAPIS 2 SI + LAPIS 3 HI · AGRONOMI CERDAS</p>
+            <h3 className="font-display text-lg font-extrabold text-slate-900 mt-0.5">
+              {lang === 'id'
+                ? 'Konsultan Tani & Gizi Cerdas ABHYUDAYA'
+                : 'ABHYUDAYA Smart Farmer & Food Advisor'}
+            </h3>
+          </div>
+          <Sprout className="w-6 h-6 text-emerald-700 shrink-0" />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {[
+            'Rekomendasi paket pangan hemat dari saldo ABH saya',
+            'Tips menyimpan beras Subak Nusantara agar tahan berbulan-bulan',
+            'Cara petani kopi Luragung tingkatkan kualitas panen organik',
+          ].map((q) => (
+            <button
+              key={q}
+              type="button"
+              onClick={() => handleAskAdvisor(q)}
+              className="px-3 py-1.5 text-xs font-semibold text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer text-left"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAskAdvisor();
+          }}
+          className="flex flex-col sm:flex-row gap-2.5"
+        >
+          <input
+            type="text"
+            value={advisorQuery}
+            onChange={(e) => setAdvisorQuery(e.target.value)}
+            placeholder={
+              lang === 'id'
+                ? 'Tanya soal pupuk organik, simpan hasil panen, atau paket pangan ABH...'
+                : 'Ask about organic harvest, rice storage, or ABH food bundles...'
+            }
+            className="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600"
+          />
+          <button
+            type="submit"
+            disabled={advisorLoading}
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 rounded-xl cursor-pointer shrink-0 min-h-[46px]"
+          >
+            {advisorLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            <span>{lang === 'id' ? 'Tanya Konsultan AI' : 'Ask AI Advisor'}</span>
+          </button>
+        </form>
+
+        {advisorError && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{advisorError}</span>
+          </div>
+        )}
+
+        {advisorAnswer && (
+          <div className="bg-[#FDFCF9] border border-emerald-200 rounded-xl p-4 text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+            {advisorAnswer}
+          </div>
+        )}
+      </section>
+
       <QrPaymentModal
         isOpen={qrModalOpen}
         initialMode={qrModalMode}
         onClose={() => setQrModalOpen(false)}
+      />
+
+      <PinConfirmModal
+        isOpen={Boolean(pendingProduct)}
+        actionSummary={
+          pendingProduct
+            ? lang === 'id'
+              ? `Beli ${pendingProduct.titleId} (${pendingProduct.priceAbh} ABH) ke ${pendingProduct.sellerName}`
+              : `Buy ${pendingProduct.titleEn} (${pendingProduct.priceAbh} ABH) from ${pendingProduct.sellerName}`
+            : ''
+        }
+        onClose={() => setPendingProduct(null)}
+        onConfirmSuccess={() => {
+          if (pendingProduct) {
+            buyMarketProduct(pendingProduct, 'Indonesia');
+            setPendingProduct(null);
+          }
+        }}
       />
     </div>
   );

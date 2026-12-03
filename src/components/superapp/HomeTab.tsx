@@ -1,21 +1,39 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
+  BrainCircuit,
   Flame,
   Globe2,
   Languages,
-  RefreshCw,
+  Loader2,
+  Mic,
+  MicOff,
   Send,
   ShieldCheck,
+  Sparkles,
   Trophy,
+  Volume2,
   Wallet,
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { INTELLIGENCE_LAYERS } from '../../data/initialData';
+import { LayerSimulationResult } from '../../services/aoiClient';
+
+interface BrowserSpeechRecognition {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 export const HomeTab: React.FC = () => {
   const {
     lang,
     citizenName,
+    profile,
     balanceAbh,
     streakDays,
     prosperousHumans,
@@ -24,24 +42,93 @@ export const HomeTab: React.FC = () => {
     aoiDailyMessageId,
     aoiDailyMessageEn,
     assistantMessages,
+    assistantLoading,
     sendAssistantPrompt,
     triggerAoiRebalance,
     openSuperAppTab,
     setMainView,
+    setShowCompleteProfileModal,
   } = useAbhyudaya();
 
   const [promptInput, setPromptInput] = useState('');
   const [targetTranslateLang, setTargetTranslateLang] = useState('Bahasa Indonesia');
+  const [isListening, setIsListening] = useState(false);
+
   const [activeLayerIdx, setActiveLayerIdx] = useState(7);
+  const [scenarioInput, setScenarioInput] = useState('');
+  const [simLoading, setSimLoading] = useState(false);
+  const [simError, setSimError] = useState<string | null>(null);
+  const [simResult, setSimResult] = useState<LayerSimulationResult | null>(null);
 
   const selectedLayer = INTELLIGENCE_LAYERS[activeLayerIdx];
 
-  const handleAsk = (e: React.FormEvent) => {
+  const handleAsk = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!promptInput.trim()) return;
-    sendAssistantPrompt(promptInput, targetTranslateLang);
+    const q = promptInput.trim();
+    if (!q || assistantLoading) return;
     setPromptInput('');
+    await sendAssistantPrompt(q, targetTranslateLang);
   };
+
+  const handleVoiceInput = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => BrowserSpeechRecognition;
+      webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+    };
+    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    const rec = new SpeechRec();
+    rec.lang = lang === 'id' ? 'id-ID' : 'en-US';
+    rec.interimResults = false;
+    setIsListening(true);
+    rec.onresult = (evt) => {
+      const spoken = evt.results?.[0]?.[0]?.transcript || '';
+      if (spoken) {
+        setPromptInput((prev) => (prev ? `${prev} ${spoken}` : spoken));
+      }
+    };
+    rec.onerror = () => setIsListening(false);
+    rec.onend = () => setIsListening(false);
+    rec.start();
+  };
+
+  const handleSpeakText = (text: string) => {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = targetTranslateLang === 'English' ? 'en-US' : 'id-ID';
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore synthesis errors
+    }
+  };
+
+  const handleRunLayerSimulation = async () => {
+    if (simLoading) return;
+    setSimLoading(true);
+    setSimError(null);
+    try {
+      const res = await triggerAoiRebalance(
+        selectedLayer.level,
+        selectedLayer.code,
+        scenarioInput
+      );
+      setSimResult(res);
+    } catch (err) {
+      setSimError(err instanceof Error ? err.message : 'Gagal menjalankan simulasi AI.');
+    } finally {
+      setSimLoading(false);
+    }
+  };
+
+  const hasSpeechRec =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+        (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+    );
 
   return (
     <div className="space-y-6">
@@ -66,6 +153,28 @@ export const HomeTab: React.FC = () => {
               className="px-4 py-2.5 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer"
             >
               {lang === 'id' ? 'Klaim UBI & Wallet' : 'Claim UBI & Wallet'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!profile.isVerified) {
+                  setShowCompleteProfileModal(true);
+                } else {
+                  setMainView('profile');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className={`px-4 py-2.5 text-sm font-bold rounded-xl cursor-pointer ${
+                profile.isVerified
+                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300'
+              }`}
+            >
+              {profile.isVerified
+                ? '✅ Profil Terverifikasi'
+                : lang === 'id'
+                ? 'Lengkapi Profil (+5 ABH)'
+                : 'Verify Profile (+5 ABH)'}
             </button>
             <button
               type="button"
@@ -116,9 +225,7 @@ export const HomeTab: React.FC = () => {
               <p className="text-xs font-semibold text-slate-500">
                 {lang === 'id' ? 'Peringkat Dunia' : 'Global Rank'}
               </p>
-              <p className="font-display text-lg font-extrabold text-sky-900">
-                #1 Top ABHYUDAYAN
-              </p>
+              <p className="font-display text-lg font-extrabold text-sky-900">#1 Top ABHYUDAYAN</p>
             </div>
           </div>
         </div>
@@ -192,14 +299,22 @@ export const HomeTab: React.FC = () => {
         </button>
       </div>
 
-      {/* Assistant & 8-Layer Console */}
+      {/* Real-Time AI Assistant & 8-Layer Live Engine */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: ABHYUDAYA ASSISTANT (Real Gemini AI + Voice + 7,000 Languages) */}
         <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">ABHYUDAYA ASSISTANT</h2>
-              <p className="text-xs text-slate-500">
-                {lang === 'id' ? 'Lapis 1 AI · Asisten gratis 7.000 bahasa' : 'Layer 1 AI · Free 7,000-language assistant'}
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-lg font-bold text-slate-900">ABHYUDAYA ASSISTANT</h2>
+                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                  Lapis 1 AI · Live
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {lang === 'id'
+                  ? 'Otak AI nyata sadar saldo & wilayah · 7.000 bahasa · Suara aktif'
+                  : 'Context-aware real AI · 7,000 languages · Voice ready'}
               </p>
             </div>
             <div className="flex items-center gap-1.5">
@@ -213,40 +328,78 @@ export const HomeTab: React.FC = () => {
                 <option value="Bahasa Indonesia">Bahasa Indonesia</option>
                 <option value="English">English</option>
                 <option value="Basa Jawa">Basa Jawa</option>
-                <option value="Sunda">Basa Sunda</option>
+                <option value="Basa Sunda">Basa Sunda</option>
+                <option value="العربية">العربية (Arab)</option>
+                <option value="日本語">日本語 (Jepang)</option>
+                <option value="中文">中文 (Mandarin)</option>
+                <option value="Español">Español</option>
+                <option value="Français">Français</option>
               </select>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
             {[
-              lang === 'id' ? 'Cara belanja di Toko Petani' : 'How to shop at Toko Petani',
-              lang === 'id' ? 'Info Streak UBI & Referral' : 'UBI Streak & Referral info',
+              lang === 'id'
+                ? 'Hitung strategi makmur dengan saldo ABH saya'
+                : 'Plan my prosperity strategy with current ABH',
+              lang === 'id'
+                ? 'Cara petani Luragung untung tanpa tengkulak'
+                : 'How Luragung farmers earn more without brokers',
+              lang === 'id'
+                ? 'Jelaskan Web4 ABHYUDAYA dalam 2 kalimat sederhana'
+                : 'Explain Web4 ABHYUDAYA in 2 simple sentences',
             ].map((q) => (
               <button
                 key={q}
                 type="button"
+                disabled={assistantLoading}
                 onClick={() => sendAssistantPrompt(q, targetTranslateLang)}
-                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg cursor-pointer text-left"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="space-y-3 max-h-52 overflow-y-auto pr-1">
+          <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
             {assistantMessages.map((msg) => (
               <div
                 key={msg.id}
                 className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
                   msg.role === 'user'
                     ? 'bg-sky-700 text-white ml-8'
+                    : msg.isError
+                    ? 'bg-red-50 border border-red-200 text-red-900 mr-4'
                     : 'bg-[#FDFCF9] border border-slate-200 text-slate-800 mr-4'
                 }`}
               >
-                <p>{msg.text}</p>
+                <p className="whitespace-pre-line">{msg.text}</p>
+                {msg.role === 'assistant' && !msg.isError && (
+                  <div className="flex items-center justify-end mt-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakText(msg.text)}
+                      title={lang === 'id' ? 'Bacakan suara' : 'Read aloud'}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-800 hover:underline cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>{lang === 'id' ? 'Dengar' : 'Listen'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
+            {assistantLoading && (
+              <div className="p-3.5 rounded-xl bg-[#FDFCF9] border border-slate-200 text-slate-600 mr-4 flex items-center gap-2 text-xs sm:text-sm">
+                <Loader2 className="w-4 h-4 animate-spin text-sky-700" />
+                <span>
+                  {lang === 'id'
+                    ? 'ABHYUDAYA ASSISTANT sedang berpikir dengan Lapis 1 AI...'
+                    : 'ABHYUDAYA ASSISTANT is thinking with Layer 1 AI...'}
+                </span>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleAsk} className="flex items-center gap-2">
@@ -254,12 +407,27 @@ export const HomeTab: React.FC = () => {
               type="text"
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
-              placeholder={lang === 'id' ? 'Tanya asisten AI...' : 'Ask AI assistant...'}
+              placeholder={lang === 'id' ? 'Tanya apa saja ke Otak AI...' : 'Ask anything to AI Brain...'}
               className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
             />
+            {hasSpeechRec && (
+              <button
+                type="button"
+                onClick={handleVoiceInput}
+                aria-label="Input suara"
+                className={`p-2.5 rounded-xl border cursor-pointer shrink-0 ${
+                  isListening
+                    ? 'bg-red-50 border-red-400 text-red-700'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
+            )}
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer shrink-0"
+              disabled={assistantLoading}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 rounded-xl cursor-pointer shrink-0"
             >
               <Send className="w-4 h-4" />
               <span>{lang === 'id' ? 'Kirim' : 'Ask'}</span>
@@ -267,14 +435,20 @@ export const HomeTab: React.FC = () => {
           </form>
         </section>
 
+        {/* Right: 8-Layer Live Intelligent Simulation Console */}
         <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="font-display text-lg font-bold text-slate-900">
-              {lang === 'id' ? '8 Lapis Kecerdasan Aktif' : '8 Active Intelligence Layers'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              {lang === 'id' ? 'Pilih lapisan untuk menguji siklus otonom ke SCAN' : 'Select a layer to log an autonomous cycle to SCAN'}
-            </p>
+          <div className="border-b border-slate-100 pb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-slate-900">
+                {lang === 'id' ? '8 Lapis Kecerdasan Aktif (AI Engine)' : '8 Intelligence Layers (Live AI)'}
+              </h2>
+              <p className="text-xs text-slate-500">
+                {lang === 'id'
+                  ? 'Pilih lapisan L1–L8 lalu jalankan analisis nyata yang tercatat di SCAN'
+                  : 'Select L1–L8 and run live AI reasoning recorded on SCAN'}
+              </p>
+            </div>
+            <BrainCircuit className="w-6 h-6 text-amber-700 shrink-0" />
           </div>
 
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -284,7 +458,11 @@ export const HomeTab: React.FC = () => {
                 <button
                   key={layer.level}
                   type="button"
-                  onClick={() => setActiveLayerIdx(idx)}
+                  onClick={() => {
+                    setActiveLayerIdx(idx);
+                    setSimResult(null);
+                    setSimError(null);
+                  }}
                   className={`py-2 px-1 rounded-lg border text-center transition-colors cursor-pointer ${
                     active
                       ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold'
@@ -312,16 +490,83 @@ export const HomeTab: React.FC = () => {
             </p>
           </div>
 
+          <div className="space-y-2">
+            <input
+              type="text"
+              value={scenarioInput}
+              onChange={(e) => setScenarioInput(e.target.value)}
+              placeholder={
+                lang === 'id'
+                  ? 'Skenario khusus (opsional), misal: Antisipasi kemarau 3 bulan di Jawa Barat...'
+                  : 'Custom scenario (optional), e.g., 3-month drought rice reserve routing...'
+              }
+              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
+            />
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                'Antisipasi kemarau 3 bulan & stok beras Kuningan',
+                'Optimasi hasil panen & harga adil kopi Luragung',
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setScenarioInput(preset)}
+                  className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 rounded-lg cursor-pointer"
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button
             type="button"
-            onClick={() => triggerAoiRebalance(selectedLayer.level, selectedLayer.code)}
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-amber-700 hover:bg-amber-800 rounded-xl transition-colors cursor-pointer"
+            disabled={simLoading}
+            onClick={handleRunLayerSimulation}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl transition-colors cursor-pointer min-h-[48px]"
           >
-            <RefreshCw className="w-4 h-4" />
+            {simLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
             <span>
-              {lang === 'id' ? `Catat Siklus ${selectedLayer.code} ke SCAN` : `Log ${selectedLayer.code} Cycle to SCAN`}
+              {simLoading
+                ? lang === 'id'
+                  ? `Memproses Lapis ${selectedLayer.level} (${selectedLayer.code})...`
+                  : `Running Layer ${selectedLayer.level} (${selectedLayer.code})...`
+                : lang === 'id'
+                ? `Jalankan Analisis AI ${selectedLayer.code} & Catat ke SCAN`
+                : `Run ${selectedLayer.code} AI Analysis & Log to SCAN`}
             </span>
           </button>
+
+          {simError && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{simError}</span>
+            </div>
+          )}
+
+          {simResult && (
+            <div className="bg-emerald-50/70 border border-emerald-300 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+              <div className="flex items-center justify-between font-bold text-emerald-900">
+                <span>
+                  {lang === 'id' ? `Hasil Lapis ${selectedLayer.level} (${selectedLayer.code})` : `Layer ${selectedLayer.level} Output`}
+                </span>
+                <span className="font-mono-tabular">{simResult.confidencePct}</span>
+              </div>
+              <p className="text-slate-800 leading-relaxed">
+                <strong>{lang === 'id' ? 'Analisis:' : 'Analysis:'}</strong> {simResult.situationAnalysis}
+              </p>
+              <p className="text-slate-800 leading-relaxed">
+                <strong>{lang === 'id' ? 'Aksi Otonom:' : 'Autonomous Action:'}</strong> {simResult.concreteAction}
+              </p>
+              <p className="font-mono-tabular font-bold text-emerald-900">
+                {lang === 'id' ? 'Dampak:' : 'Impact:'} {simResult.impactMetric}
+              </p>
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -394,13 +394,13 @@ export const LandingView: React.FC = () => {
         </div>
       </section>
 
-      {/* ONBOARDING MODAL (Name input ONLY appears after clicking CTA!) */}
+      {/* TAHAP 1 - GABUNG CEPAT MODAL */}
       {showJoinModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white border border-amber-300 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL</p>
+                <p className="text-xs font-bold text-amber-800">TAHAP 1 · GABUNG CEPAT</p>
                 <h3 className="font-display text-xl font-extrabold text-slate-900 mt-0.5">
                   {lang === 'id' ? 'Gabung Jadi ABHYUDAYAN' : 'Join as ABHYUDAYAN'}
                 </h3>
@@ -417,27 +417,29 @@ export const LandingView: React.FC = () => {
 
             <p className="text-sm text-slate-600 leading-relaxed">
               {lang === 'id'
-                ? 'Bukan Pioneer. Kami ABHYUDAYAN - Pembangun Peradaban Baru. Dapatkan Digital Soul DS-ABHYUDAYAN-001 dan saldo siap pakai.'
-                : 'Not Pioneers. We are ABHYUDAYAN. Claim DS-ABHYUDAYAN-001 and your active balance.'}
+                ? 'Langsung masuk ke dashboard dengan saldo 101 ABH & Digital Soul DS-ABHYUDAYAN-001. Setelah masuk, kamu bisa melengkapi profil untuk bonus +5 ABH.'
+                : 'Enter the dashboard immediately with 101 ABH and DS-ABHYUDAYAN-001. Then optionally complete your profile for a +5 ABH bonus.'}
             </p>
 
             <form onSubmit={handleJoinSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {lang === 'id' ? 'Nama Panggilan ABHYUDAYAN (Opsional)' : 'Your ABHYUDAYAN Name (Optional)'}
+                <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+                  {lang === 'id'
+                    ? 'Nama Panggilan ABHYUDAYAN (Opsional)'
+                    : 'Your ABHYUDAYAN Nickname (Optional)'}
                 </label>
                 <input
                   type="text"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="ABHYUDAYAN #001"
+                  placeholder="Contoh: ABHYUDAYAN #001"
                   className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer"
+                className="w-full py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
               >
                 {lang === 'id' ? 'Masuk & Klaim Akses ABHYUDAYAN' : 'Enter & Activate ABHYUDAYAN'}
               </button>

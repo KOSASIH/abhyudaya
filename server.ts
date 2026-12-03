@@ -1,0 +1,373 @@
+import 'dotenv/config';
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = Number(process.env.PORT) || 3000;
+const MODEL_ID = 'gemini-4-hydrogen';
+
+function createAiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    return null;
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
+function handleAiError(res: express.Response, err: unknown) {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+    return res.status(403).json({
+      error:
+        'Kunci Gemini API belum valid atau ditolak. Periksa GEMINI_API_KEY di panel Settings > Secrets.',
+    });
+  }
+  if (raw.includes('RESOURCE_EXHAUSTED') || raw.includes('429')) {
+    return res.status(429).json({
+      error:
+        'Batas permintaan Gemini AI tercapai sementara. Silakan tunggu beberapa detik atau periksa kuota di Settings > Secrets.',
+    });
+  }
+  return res.status(502).json({
+    error: 'Layanan AI AOI sedang sibuk. Silakan coba lagi dalam beberapa saat.',
+  });
+}
+
+async function startServer() {
+  const app = express();
+  app.use(express.json({ limit: '512kb' }));
+
+  // Health check (never returns keys or sensitive environment details)
+  app.get('/api/health', (_req, res) => {
+    const ai = createAiClient();
+    res.json({
+      status: 'ok',
+      service: 'ABHYUDAYA Web4 AOI Core',
+      aiReady: Boolean(ai),
+    });
+  });
+
+  // 1. Lapis 1 AI — ABHYUDAYA ASSISTANT (7,000 Languages, Citizen Context-Aware)
+  app.post('/api/aoi/assistant', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk menggunakan otak cerdas AOI real-time.',
+      });
+    }
+
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim().slice(0, 1500) : '';
+    const targetLang =
+      typeof req.body?.targetLang === 'string' && req.body.targetLang.trim()
+        ? req.body.targetLang.trim().slice(0, 60)
+        : 'Bahasa Indonesia';
+    const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+    const citizenContext =
+      req.body?.citizenContext && typeof req.body.citizenContext === 'object'
+        ? req.body.citizenContext
+        : {};
+
+    if (!prompt) {
+      return res.status(400).json({ error: 'Pertanyaan tidak boleh kosong.' });
+    }
+
+    const citizenSummary = [
+      `Nama ABHYUDAYAN: ${String(citizenContext.citizenName || 'ABHYUDAYAN #001').slice(0, 80)}`,
+      `Saldo: ${Number(citizenContext.balanceAbh || 101)} ABH (1 ABH = 1 Kg Beras + 1 L Air + 1 kWh Listrik)`,
+      `Streak UBI: ${Number(citizenContext.streakDays || 3)} hari berturut-turut`,
+      citizenContext.region ? `Wilayah: ${String(citizenContext.region).slice(0, 120)}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+
+    const historyText = history
+      .map((m: { role?: string; text?: string }) =>
+        `${m?.role === 'user' ? 'Warga' : 'AOI'}: ${String(m?.text || '').slice(0, 300)}`
+      )
+      .join('\n');
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `${historyText ? `Konteks percakapan sebelumnya:\n${historyText}\n\n` : ''}Permintaan terbaru warga: ${prompt}`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah ABHYUDAYA ASSISTANT (Lapis 1 AI terhubung ke 8 Lapis Kecerdasan ABHYUDAYA SABHYATA).
+Profil warga saat ini: ${citizenSummary}.
+Aturan wajib:
+1. Jawab HANYA dalam bahasa target: ${targetLang}.
+2. Berikan jawaban yang sangat cerdas, konkret, ramah, membumi, langsung bisa dipraktikkan (sebutkan angka, fitur Toko Petani, QR Bayar Fee 0, Streak UBI +7 ABH, Verifikasi Profil +5 ABH, Edu +2 ABH, atau langkah pertanian/ekonomi bila relevan).
+3. Jangan pernah mengarang atau menyebut private key, password, atau rahasia Founder apa pun.
+4. Buat jawaban ringkas namun padat makna (maksimal 4–5 kalimat jelas).`,
+        },
+      });
+
+      const reply = (response.text ?? '').trim();
+      if (!reply) {
+        return res.status(502).json({ error: 'AOI tidak mengembalikan respons teks.' });
+      }
+      return res.json({ reply, model: MODEL_ID });
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 2. 8-Layer Autonomous Intelligence Engine (L1 AI -> L8 AOI)
+  app.post('/api/aoi/layer-simulation', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk menjalankan simulasi 8 Lapis AOI.',
+      });
+    }
+
+    const layerLevel = Number(req.body?.layerLevel) || 8;
+    const layerCode =
+      typeof req.body?.layerCode === 'string' ? req.body.layerCode.slice(0, 40) : 'Autonomous OI';
+    const scenario =
+      typeof req.body?.scenario === 'string' && req.body.scenario.trim()
+        ? req.body.scenario.trim().slice(0, 400)
+        : 'Keseimbangan pangan, air bersih, dan pasokan petani Luragung & Nusantara hari ini';
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Jalankan simulasi nyata untuk Lapis ${layerLevel} (${layerCode}) pada skenario: "${scenario}".`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah mesin keputusan 8 Lapis Kecerdasan ABHYUDAYA (Web4). Gunakan bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          }. Hasilkan analisis super cerdas, spesifik, terukur, dan optimistis berbasis aset nyata (Kg Beras, Liter Air, kWh Listrik, Petani Subak Nusantara & Luragung).`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              situationAnalysis: {
+                type: Type.STRING,
+                description: 'Analisis mendalam 2 kalimat oleh lapisan kecerdasan terpilih.',
+              },
+              concreteAction: {
+                type: Type.STRING,
+                description: 'Aksi otonom spesifik yang langsung dijalankan sistem.',
+              },
+              impactMetric: {
+                type: Type.STRING,
+                description: 'Dampak terukur singkat (misal: +850 Kg Beras dialihkan, 0 kelaparan).',
+              },
+              confidencePct: {
+                type: Type.STRING,
+                description: 'Tingkat kepastian prediksi misal 99.4%.',
+              },
+            },
+            required: ['situationAnalysis', 'concreteAction', 'impactMetric', 'confidencePct'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 3. AHI Lapis 7 — Real Medical-Guidance AI Doctor
+  app.post('/api/aoi/health-diagnose', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk Diagnosa Dokter AI real-time.',
+      });
+    }
+
+    const symptomInput =
+      typeof req.body?.symptomInput === 'string' ? req.body.symptomInput.trim().slice(0, 600) : '';
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!symptomInput) {
+      return res.status(400).json({ error: 'Keluhan atau gejala belum diisi.' });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Keluhan warga ABHYUDAYAN: "${symptomInput}".`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah AHI Lapis 7 (Dokter AI Gratis ABHYUDAYA HEALTH). Gunakan bahasa ${
+            lang === 'id' ? 'Indonesia yang hangat, menenangkan, dan jelas' : 'clear, compassionate English'
+          }. Jangan menggantikan diagnosa medis gawat darurat: jika keluhan terdengar berat (nyeri dada hebat, sesak napas berat, pingsan, demam tinggi >3 hari), tetapkan urgencyLevel = "klinik" dan sarankan segera ke klinik/dokter terdekat.`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              diagnosis: {
+                type: Type.STRING,
+                description: 'Ringkasan kondisi & kemungkinan penyebab ringan dalam 1-2 kalimat.',
+              },
+              foodAdvice: {
+                type: Type.STRING,
+                description: 'Saran makanan bergizi, buah, sayur, dan hidrasi air bersih.',
+              },
+              restAdvice: {
+                type: Type.STRING,
+                description: 'Saran pola istirahat, tidur, dan jeda layar/aktivitas.',
+              },
+              herbalCare: {
+                type: Type.STRING,
+                description: 'Perawatan alami rumahan yang aman seperti jahe hangat, madu, atau kompres.',
+              },
+              urgencyLevel: {
+                type: Type.STRING,
+                description: 'Pilih salah satu persis: ringan, pantau, atau klinik.',
+              },
+              accuracyPct: {
+                type: Type.STRING,
+                description: 'Estimasi tingkat kejelasan indikasi misal 97%.',
+              },
+            },
+            required: [
+              'diagnosis',
+              'foodAdvice',
+              'restAdvice',
+              'herbalCare',
+              'urgencyLevel',
+              'accuracyPct',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 4. Smart Farmer & Agronomy Advisor in Toko Petani
+  app.post('/api/aoi/farmer-advisor', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk menggunakan Konsultan Agronomi SI/HI.',
+      });
+    }
+
+    const question =
+      typeof req.body?.question === 'string' ? req.body.question.trim().slice(0, 600) : '';
+    const region =
+      typeof req.body?.region === 'string' ? req.body.region.trim().slice(0, 100) : 'Luragung, Kuningan';
+    const balanceAbh = Number(req.body?.balanceAbh) || 101;
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!question) {
+      return res.status(400).json({ error: 'Pertanyaan agronomi belum diisi.' });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Wilayah: ${region}. Saldo warga: ${balanceAbh} ABH. Pertanyaan Toko Petani / Pertanian: "${question}"`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Konsultan Pertanian & Pangan Cerdas ABHYUDAYA (Lapis 2 SI + Lapis 3 HI). Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          } secara praktis untuk petani maupun pembeli di Toko Petani (Beras Subak 2 ABH, Kopi Luragung 1 ABH, Sayur Organik 1 ABH, Fee 0 tanpa tengkulak). Maksimal 4 kalimat yang sangat membantu.`,
+        },
+      });
+
+      return res.json({ answer: (response.text ?? '').trim() });
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 5. Autonomous OI Public Transparency Audit in ABHYUDAYA SCAN
+  app.post('/api/aoi/scan-audit', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk Audit Publik AOI otomatis.',
+      });
+    }
+
+    const transactions = Array.isArray(req.body?.transactions) ? req.body.transactions.slice(0, 20) : [];
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    const ledgerText = transactions
+      .map(
+        (t: { txCode?: string; titleId?: string; signedLabel?: string; feeAbh?: number }) =>
+          `${String(t.txCode || '')}: ${String(t.titleId || '')} | ${String(t.signedLabel || '')} | Fee ${Number(
+            t.feeAbh || 0
+          )}`
+      )
+      .join('\n');
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Audit catatan transaksi publik ABHYUDAYA SCAN terbaru berikut:\n${ledgerText}`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Lapis 8 Autonomous OI (Auditor Transparansi Publik ABHYUDAYA SCAN). Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          }. Buat ringkasan audit 3-4 kalimat yang mengonfirmasi transparansi aliran ABH, dukungan langsung ke petani tanpa tengkulak, Fee 0 ABH, dan integritas 0% korupsi.`,
+        },
+      });
+
+      return res.json({ auditReport: (response.text ?? '').trim() });
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // Mount Vite Dev Middleware OR serve built dist SPA
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      const indexHtml = path.join(distDir, 'index.html');
+      if (fs.existsSync(indexHtml)) {
+        res.sendFile(indexHtml);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`ABHYUDAYA Web4 server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start ABHYUDAYA server:', err);
+  process.exit(1);
+});

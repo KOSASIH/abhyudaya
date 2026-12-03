@@ -7,6 +7,7 @@ import {
   INITIAL_SCAN_TRANSACTIONS,
 } from '../data/initialData';
 import {
+  AbhyudayanProfile,
   AppTab,
   AssistantMessage,
   EduCourse,
@@ -18,6 +19,12 @@ import {
   MarketProduct,
   ScanTransaction,
 } from '../types/abhyudaya';
+import {
+  askAoiAssistant,
+  diagnoseHealthWithAoi,
+  LayerSimulationResult,
+  runAoiLayerSimulation,
+} from '../services/aoiClient';
 
 interface AbhyudayaContextValue {
   lang: Language;
@@ -36,10 +43,19 @@ interface AbhyudayaContextValue {
   aoiDailyMessageEn: string;
   activeNodes: number;
 
-  // ABHYUDAYAN #001 Identity & State (no private keys or secrets)
+  // ABHYUDAYAN #001 Identity & Profile State (no private founder keys)
   digitalSoulId: string;
   citizenName: string;
+  profile: AbhyudayanProfile;
+  showCompleteProfileModal: boolean;
+  setShowCompleteProfileModal: (open: boolean) => void;
   joinAsAbhyudayan: (customName?: string) => void;
+  saveProfile: (updated: AbhyudayanProfile) => {
+    ok: boolean;
+    bonusAwarded: boolean;
+    error?: string;
+  };
+  verifyTransactionPin: (pinInput: string) => boolean;
   balanceAbh: number;
   balanceHistory: number[];
 
@@ -61,7 +77,9 @@ interface AbhyudayaContextValue {
   marketProducts: MarketProduct[];
   eduCourses: EduCourse[];
   assistantMessages: AssistantMessage[];
+  assistantLoading: boolean;
   lastToast: { id: number; message: string } | null;
+  showToast: (message: string) => void;
   dismissToast: () => void;
 
   // Interactive Actions (all auto-logged to ABHYUDAYA SCAN)
@@ -70,18 +88,48 @@ interface AbhyudayaContextValue {
   sendAbh: (recipient: string, amount: number, note: string) => boolean;
   buyMarketProduct: (product: MarketProduct, buyerCountry?: string) => boolean;
   payFarmerViaQr: () => boolean;
-  diagnoseSymptoms: (symptomInput: string) => HealthDiagnosisResult;
+  diagnoseSymptoms: (symptomInput: string) => Promise<HealthDiagnosisResult>;
   saveHealthToScan: (diagId: string) => void;
   completeEduQuiz: (course: EduCourse, score: number) => boolean;
   castGovernanceVote: (proposalId: string, optionOrBinary: string) => void;
-  createGovernanceProposal: (title: string, region: string, budgetAbh: number, description: string) => void;
-  triggerAoiRebalance: (layerLevel: number, layerCode: string) => void;
-  sendAssistantPrompt: (prompt: string, targetLang: string) => void;
+  createGovernanceProposal: (
+    title: string,
+    region: string,
+    budgetAbh: number,
+    description: string
+  ) => void;
+  triggerAoiRebalance: (
+    layerLevel: number,
+    layerCode: string,
+    scenario?: string
+  ) => Promise<LayerSimulationResult>;
+  sendAssistantPrompt: (prompt: string, targetLang: string) => Promise<void>;
 }
 
 const AbhyudayaContext = createContext<AbhyudayaContextValue | null>(null);
 
 const STORAGE_KEY = 'abhyudaya_v2_abhyudayan_state';
+
+const DEFAULT_PROFILE: AbhyudayanProfile = {
+  fullName: '',
+  nickname: 'ABHYUDAYAN #001',
+  email: '',
+  whatsapp: '',
+  birthDate: '',
+  gender: 'Pria',
+  streetAddress: '',
+  village: '',
+  district: '',
+  regency: '',
+  province: '',
+  postalCode: '',
+  occupation: 'Petani',
+  abhyudayanRole: 'ABHYUDAYAN',
+  motto: '',
+  transactionPin: '',
+  isVerified: false,
+  verificationBonusClaimed: false,
+};
 
 function makePublicTxHash(): string {
   const chars = '0123456789abcdef';
@@ -90,6 +138,18 @@ function makePublicTxHash(): string {
     out += chars[Math.floor(Math.random() * chars.length)];
   }
   return out;
+}
+
+function readStoredState(): Record<string, unknown> | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      return JSON.parse(raw) as Record<string, unknown>;
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return null;
 }
 
 export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -105,6 +165,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const [mainView, setMainView] = useState<MainView>('landing');
   const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [showCompleteProfileModal, setShowCompleteProfileModal] = useState<boolean>(false);
 
   // Live metrics
   const [prosperousHumans, setProsperousHumans] = useState<number>(1245890);
@@ -121,113 +182,79 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [citizenName, setCitizenName] = useState<string>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.citizenName === 'string' && parsed.citizenName.trim()) {
-          return parsed.citizenName;
-        }
-      }
-    } catch {
-      // ignore
+    const parsed = readStoredState();
+    if (parsed && typeof parsed.citizenName === 'string' && parsed.citizenName.trim()) {
+      return parsed.citizenName;
     }
     return 'ABHYUDAYAN #001';
   });
 
+  const [profile, setProfile] = useState<AbhyudayanProfile>(() => {
+    const parsed = readStoredState();
+    if (parsed && parsed.profile && typeof parsed.profile === 'object') {
+      return {
+        ...DEFAULT_PROFILE,
+        ...(parsed.profile as Partial<AbhyudayanProfile>),
+      };
+    }
+    const existingName =
+      parsed && typeof parsed.citizenName === 'string' && parsed.citizenName.trim()
+        ? parsed.citizenName
+        : 'ABHYUDAYAN #001';
+    return {
+      ...DEFAULT_PROFILE,
+      nickname: existingName,
+    };
+  });
+
   // Initial preserved balance is 101 ABH!
   const [balanceAbh, setBalanceAbh] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.balanceAbh === 'number') return parsed.balanceAbh;
-      }
-    } catch {
-      // ignore
-    }
+    const parsed = readStoredState();
+    if (parsed && typeof parsed.balanceAbh === 'number') return parsed.balanceAbh;
     return 101;
   });
 
   const [balanceHistory, setBalanceHistory] = useState<number[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.balanceHistory) && parsed.balanceHistory.length > 0) {
-          return parsed.balanceHistory;
-        }
-      }
-    } catch {
-      // ignore
+    const parsed = readStoredState();
+    if (parsed && Array.isArray(parsed.balanceHistory) && parsed.balanceHistory.length > 0) {
+      return parsed.balanceHistory as number[];
     }
     return [97, 98, 99, 100, 101];
   });
 
   // Streak starts at 3 consecutive days filled in the 7-day calendar!
   const [streakDays, setStreakDays] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.streakDays === 'number') return parsed.streakDays;
-      }
-    } catch {
-      // ignore
-    }
+    const parsed = readStoredState();
+    if (parsed && typeof parsed.streakDays === 'number') return parsed.streakDays;
     return 3;
   });
 
   const [claimedToday, setClaimedToday] = useState<boolean>(false);
 
   const [referralCount, setReferralCount] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.referralCount === 'number') return parsed.referralCount;
-      }
-    } catch {
-      // ignore
-    }
+    const parsed = readStoredState();
+    if (parsed && typeof parsed.referralCount === 'number') return parsed.referralCount;
     return 3;
   });
 
   const [farmerHelpCount, setFarmerHelpCount] = useState<number>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (typeof parsed.farmerHelpCount === 'number') return parsed.farmerHelpCount;
-      }
-    } catch {
-      // ignore
-    }
+    const parsed = readStoredState();
+    if (parsed && typeof parsed.farmerHelpCount === 'number') return parsed.farmerHelpCount;
     return 6;
   });
 
   const [earnedCertificates, setEarnedCertificates] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.earnedCertificates)) return parsed.earnedCertificates;
-      }
-    } catch {
-      // ignore
+    const parsed = readStoredState();
+    if (parsed && Array.isArray(parsed.earnedCertificates)) {
+      return parsed.earnedCertificates as string[];
     }
     return [];
   });
 
   const [votedChoices, setVotedChoices] = useState<Record<string, string>>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.votedChoices) return parsed.votedChoices;
-      }
-    } catch {
-      // ignore
+    const parsed = readStoredState();
+    if (parsed && parsed.votedChoices && typeof parsed.votedChoices === 'object') {
+      return parsed.votedChoices as Record<string, string>;
     }
     return {};
   });
@@ -236,29 +263,23 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [proposals, setProposals] = useState<GovernanceProposal[]>(INITIAL_PROPOSALS);
 
   const [transactions, setTransactions] = useState<ScanTransaction[]>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.transactions) && parsed.transactions.length >= 6) {
-          return parsed.transactions;
-        }
-      }
-    } catch {
-      // ignore
+    const parsed = readStoredState();
+    if (parsed && Array.isArray(parsed.transactions) && parsed.transactions.length >= 6) {
+      return parsed.transactions as ScanTransaction[];
     }
     return INITIAL_SCAN_TRANSACTIONS;
   });
 
   const [healthHistory, setHealthHistory] = useState<HealthDiagnosisResult[]>([]);
+  const [assistantLoading, setAssistantLoading] = useState<boolean>(false);
   const [assistantMessages, setAssistantMessages] = useState<AssistantMessage[]>([
     {
       id: 'asst-init',
       role: 'assistant',
       text:
         lang === 'id'
-          ? 'Salam sejahtera ABHYUDAYAN #001. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI). Tanyakan apa saja tentang pangan, Toko Petani, Streak UBI, atau ekonomi ABH.'
-          : 'Peace and prosperity ABHYUDAYAN #001. I am ABHYUDAYA ASSISTANT (Layer 1 AI). Ask anything about food reserves, Farmers Market, UBI Streaks, or ABH.',
+          ? 'Salam sejahtera ABHYUDAYAN #001. Saya ABHYUDAYA ASSISTANT (Lapis 1 AI real-time). Tanyakan apa saja tentang pangan, Toko Petani, Streak UBI, strategi ekonomi, atau terjemahan ke 7.000 bahasa.'
+          : 'Peace and prosperity ABHYUDAYAN #001. I am ABHYUDAYA ASSISTANT (Real-time Layer 1 AI). Ask anything about food reserves, Toko Petani, UBI Streaks, economic strategy, or translation across 7,000 languages.',
       timestamp: '00:00',
     },
   ]);
@@ -269,7 +290,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   useEffect(() => {
     if (!lastToast) return;
-    const t = window.setTimeout(() => setLastToast(null), 5000);
+    const t = window.setTimeout(() => setLastToast(null), 5500);
     return () => window.clearTimeout(t);
   }, [lastToast]);
 
@@ -287,6 +308,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         STORAGE_KEY,
         JSON.stringify({
           citizenName,
+          profile,
           balanceAbh,
           balanceHistory: balanceHistory.slice(-12),
           streakDays,
@@ -302,6 +324,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [
     citizenName,
+    profile,
     balanceAbh,
     balanceHistory,
     streakDays,
@@ -365,17 +388,128 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Stage 1 Quick Join -> opens dashboard directly with 101 ABH, then auto-opens Stage 2 Profile Modal if not yet verified
   const joinAsAbhyudayan = (customName?: string) => {
     const clean = customName?.trim();
     if (clean) {
-      setCitizenName(clean.startsWith('ABHYUDAYAN') ? clean : `ABHYUDAYAN · ${clean}`);
+      setCitizenName(clean);
+      setProfile((prev) => ({
+        ...prev,
+        nickname: clean,
+      }));
     }
-    openSuperAppTab('wallet');
+    setMainView('app');
+    setActiveTab('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (!profile.isVerified) {
+      window.setTimeout(() => {
+        setShowCompleteProfileModal(true);
+      }, 220);
+    }
+
     showToast(
       lang === 'id'
-        ? 'Selamat Datang ABHYUDAYAN! Wallet 101 ABH & Streak UBI Anda siap digunakan.'
-        : 'Welcome ABHYUDAYAN! Your 101 ABH Wallet & UBI Streak are ready.'
+        ? `Selamat Datang ABHYUDAYAN! Saldo ${balanceAbh} ABH siap dipakai.`
+        : `Welcome ABHYUDAYAN! Your ${balanceAbh} ABH balance is ready.`
     );
+  };
+
+  const saveProfile = (
+    updated: AbhyudayanProfile
+  ): { ok: boolean; bonusAwarded: boolean; error?: string } => {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(updated.email.trim());
+    const pinOk = /^\d{4}$/.test(updated.transactionPin.trim());
+
+    if (
+      !updated.fullName.trim() ||
+      !updated.nickname.trim() ||
+      !emailOk ||
+      !updated.whatsapp.trim() ||
+      !updated.streetAddress.trim() ||
+      !updated.village.trim() ||
+      !updated.district.trim() ||
+      !updated.regency.trim() ||
+      !updated.province.trim() ||
+      !updated.occupation.trim() ||
+      !updated.abhyudayanRole.trim() ||
+      !pinOk
+    ) {
+      return {
+        ok: false,
+        bonusAwarded: false,
+        error:
+          lang === 'id'
+            ? 'Mohon lengkapi semua field wajib, format email yang valid, dan PIN transaksi 4 digit.'
+            : 'Please complete all required fields, a valid email, and a 4-digit transaction PIN.',
+      };
+    }
+
+    const firstTimeVerification = !profile.verificationBonusClaimed;
+    const cleanNickname = updated.nickname.trim();
+
+    const finalProfile: AbhyudayanProfile = {
+      ...updated,
+      fullName: updated.fullName.trim(),
+      nickname: cleanNickname,
+      email: updated.email.trim(),
+      whatsapp: updated.whatsapp.trim(),
+      streetAddress: updated.streetAddress.trim(),
+      village: updated.village.trim(),
+      district: updated.district.trim(),
+      regency: updated.regency.trim(),
+      province: updated.province.trim(),
+      postalCode: updated.postalCode.trim(),
+      motto: updated.motto.trim(),
+      transactionPin: updated.transactionPin.trim(),
+      isVerified: true,
+      verificationBonusClaimed: true,
+      updatedAt: new Date().toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+    };
+
+    setProfile(finalProfile);
+    setCitizenName(cleanNickname);
+    setShowCompleteProfileModal(false);
+
+    if (firstTimeVerification) {
+      updateBalance(5);
+      appendScanTransaction({
+        category: 'wallet',
+        tags: ['abhyudayan'],
+        titleId: `Verifikasi Profil ABHYUDAYAN (${cleanNickname} · ${finalProfile.village}, ${finalProfile.regency}) +5 ABH`,
+        titleEn: `ABHYUDAYAN Profile Verification (${cleanNickname} · ${finalProfile.village}, ${finalProfile.regency}) +5 ABH`,
+        from: 'Program Verifikasi ABHYUDAYAN',
+        to: cleanNickname,
+        amountAbh: 5,
+        signedLabel: '+5 ABH',
+        citizenShareAbh: 4.95,
+        genesisFeeAbh: 0.05,
+        feeAbh: 0,
+        verifiedByLayer: 'Terverifikasi ABHYUDAYAN · Digital Soul',
+      });
+      showToast(
+        lang === 'id'
+          ? 'Profil Tersimpan! +5 ABH Bonus Verifikasi'
+          : 'Profile Saved! +5 ABH Verification Bonus'
+      );
+    } else {
+      showToast(
+        lang === 'id'
+          ? 'Profil ABHYUDAYAN berhasil diperbarui!'
+          : 'ABHYUDAYAN Profile successfully updated!'
+      );
+    }
+
+    return { ok: true, bonusAwarded: firstTimeVerification };
+  };
+
+  const verifyTransactionPin = (pinInput: string): boolean => {
+    if (!profile.transactionPin) return true;
+    return pinInput.trim() === profile.transactionPin;
   };
 
   const claimDailyUbi = (advanceStreakDay = false) => {
@@ -564,44 +698,27 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return true;
   };
 
-  const diagnoseSymptoms = (symptomInput: string): HealthDiagnosisResult => {
+  const diagnoseSymptoms = async (symptomInput: string): Promise<HealthDiagnosisResult> => {
     const clean = symptomInput.trim() || (lang === 'id' ? 'Pemeriksaan Rutin' : 'Routine Check');
-    const lower = clean.toLowerCase();
-
-    let diagId = 'Sehat 98% — Kondisi Tubuh Stabil & Vitalitas Baik';
-    let diagEn = 'Healthy 98% — Stable Vitality & Strong Baseline';
-    let foodId = 'Minum air putih bersih minimal 2 liter/hari, konsumsi buah segar, sayur organik, dan karbohidrat beras murni.';
-    let foodEn = 'Drink at least 2L pure water daily, eat fresh organic greens, fruits, and wholesome rice.';
-    let restId = 'Istirahat cukup 7–8 jam malam hari dan kurangi layar 30 menit sebelum tidur.';
-    let restEn = 'Rest 7–8 hours nightly and pause screens 30 minutes before sleep.';
-
-    if (lower.includes('pusing') || lower.includes('headache') || lower.includes('lelah') || lower.includes('tired')) {
-      diagId = 'Sehat 98% (Terdeteksi Dehidrasi Ringan & Kelelahan Mata)';
-      diagEn = 'Healthy 98% (Mild Dehydration & Eye Fatigue Detected)';
-      foodId = 'Segera minum air mineral 2 liter bertahap, tambah pisang/kurma, sup sayur hangat, dan kurangi kafein berlebih.';
-      foodEn = 'Hydrate gradually with 2L mineral water, add potassium-rich fruit, warm vegetable soup, and limit caffeine.';
-      restId = 'Istirahat cukup 8 jam, pejamkan mata 15 menit setiap 2 jam aktivitas, dan lakukan pernapasan tenang.';
-      restEn = 'Get 8 hours sleep, rest eyes 15 minutes every 2 hours, and practice calm breathing.';
-    } else if (lower.includes('batuk') || lower.includes('flu') || lower.includes('demam') || lower.includes('fever')) {
-      diagId = 'Sehat 98% (Imunitas Butuh Dukungan Hangat & Hidrasi)';
-      diagEn = 'Healthy 98% (Immune System Needs Warmth & Hydration)';
-      foodId = 'Minum air hangat 2 liter + madu hutan, jahe, kunyit, serta makanan berkuah hangat kaya protein.';
-      foodEn = 'Drink 2L warm water with honey, ginger, turmeric, and nourishing warm broths.';
-      restId = 'Istirahat penuh di ruangan berventilasi baik selama 8–9 jam untuk pemulihan sel imun.';
-      restEn = 'Rest fully in a well-ventilated room for 8–9 hours to support immune recovery.';
-    }
+    const aiRes = await diagnoseHealthWithAoi({ symptomInput: clean, lang });
+    const urgency: 'ringan' | 'pantau' | 'klinik' =
+      aiRes.urgencyLevel === 'klinik' || aiRes.urgencyLevel === 'pantau'
+        ? aiRes.urgencyLevel
+        : 'ringan';
 
     const result: HealthDiagnosisResult = {
       id: `hlth-${Date.now()}`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       symptomInput: clean,
-      diagnosisId: diagId,
-      diagnosisEn: diagEn,
-      foodAdviceId: foodId,
-      foodAdviceEn: foodEn,
-      restAdviceId: restId,
-      restAdviceEn: restEn,
-      accuracyPct: '98%',
+      diagnosisId: aiRes.diagnosis,
+      diagnosisEn: aiRes.diagnosis,
+      foodAdviceId: aiRes.foodAdvice,
+      foodAdviceEn: aiRes.foodAdvice,
+      restAdviceId: aiRes.restAdvice,
+      restAdviceEn: aiRes.restAdvice,
+      herbalCare: aiRes.herbalCare,
+      urgencyLevel: urgency,
+      accuracyPct: aiRes.accuracyPct || '98%',
       savedToScan: false,
     };
 
@@ -782,12 +899,27 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
-  const triggerAoiRebalance = (layerLevel: number, layerCode: string) => {
+  const triggerAoiRebalance = async (
+    layerLevel: number,
+    layerCode: string,
+    scenario?: string
+  ): Promise<LayerSimulationResult> => {
+    const simResult = await runAoiLayerSimulation({
+      layerLevel,
+      layerCode,
+      scenario:
+        scenario?.trim() ||
+        (profile.regency
+          ? `Optimasi pasokan pangan & kesejahteraan warga di ${profile.village}, ${profile.regency}`
+          : 'Keseimbangan pangan, air bersih, dan pasokan petani Luragung & Nusantara hari ini'),
+      lang,
+    });
+
     appendScanTransaction({
       category: 'public',
       tags: ['abhyudayan'],
-      titleId: `Siklus Otonom Lapis ${layerLevel} (${layerCode})`,
-      titleEn: `Autonomous Cycle Layer ${layerLevel} (${layerCode})`,
+      titleId: `Siklus AI Lapis ${layerLevel} (${layerCode}): ${simResult.impactMetric}`,
+      titleEn: `AI Cycle Layer ${layerLevel} (${layerCode}): ${simResult.impactMetric}`,
       from: `Node ${layerCode} Lapis ${layerLevel}`,
       to: 'Jaringan 1.000.000+ Node Abadi',
       amountAbh: 10,
@@ -799,14 +931,16 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
     showToast(
       lang === 'id'
-        ? `Siklus ${layerCode} (Lapis ${layerLevel}) selesai & masuk ke SCAN.`
-        : `${layerCode} (Layer ${layerLevel}) cycle logged on SCAN.`
+        ? `Analisis AI ${layerCode} (Lapis ${layerLevel}) selesai (${simResult.confidencePct}) & tercatat di SCAN.`
+        : `AI analysis ${layerCode} (Layer ${layerLevel}) complete (${simResult.confidencePct}) & logged on SCAN.`
     );
+    return simResult;
   };
 
-  const sendAssistantPrompt = (prompt: string, targetLang: string) => {
+  const sendAssistantPrompt = async (prompt: string, targetLang: string): Promise<void> => {
     const trimmed = prompt.trim();
-    if (!trimmed) return;
+    if (!trimmed || assistantLoading) return;
+
     const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const userMsg: AssistantMessage = {
       id: `u-${Date.now()}`,
@@ -815,32 +949,44 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       timestamp: timeStr,
     };
 
-    const lower = trimmed.toLowerCase();
-    let reply = '';
-    if (lower.includes('beras') || lower.includes('petani') || lower.includes('kopi')) {
-      reply =
-        lang === 'id'
-          ? `[AI Lapis 1 -> ${targetLang}] Di Toko Petani, Anda bisa membeli Beras Premium Subak Nusantara (2 ABH), Kopi Luragung (1 ABH), dan Sayur Organik (1 ABH) langsung dari petani tanpa tengkulak.`
-          : `[Layer 1 AI -> ${targetLang}] In Toko Petani, you can buy Subak Nusantara Premium Rice (2 ABH), Luragung Coffee (1 ABH), and Organic Vegetables (1 ABH) directly from farmers with zero middlemen.`;
-    } else if (lower.includes('streak') || lower.includes('ubi') || lower.includes('referral')) {
-      reply =
-        lang === 'id'
-          ? `[AI Lapis 1 -> ${targetLang}] Jaga Streak UBI 7 hari berturut-turut untuk bonus +7 ABH, dan bagikan link referral Anda untuk dapat +5 ABH setiap teman bergabung menjadi ABHYUDAYAN!`
-          : `[Layer 1 AI -> ${targetLang}] Maintain a 7-day UBI streak for a +7 ABH bonus, and share your referral link to earn +5 ABH whenever a friend joins as ABHYUDAYAN!`;
-    } else {
-      reply =
-        lang === 'id'
-          ? `[ABHYUDAYA ASSISTANT · ${targetLang}] Permintaan "${trimmed}" diproses oleh Lapis 1 AI. Semua layanan Toko Petani, Health AI, Edu (+2 ABH), dan QR Bayar tersedia dengan Fee 0.`
-          : `[ABHYUDAYA ASSISTANT · ${targetLang}] "${trimmed}" processed by Layer 1 AI. Toko Petani, Health AI, Edu (+2 ABH), and QR Pay are ready at 0 Fee.`;
-    }
+    setAssistantMessages((prev) => [...prev, userMsg]);
+    setAssistantLoading(true);
 
-    const botMsg: AssistantMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      text: reply,
-      timestamp: timeStr,
-    };
-    setAssistantMessages((prev) => [...prev, userMsg, botMsg]);
+    try {
+      const regionStr = profile.regency
+        ? `${profile.village ? `${profile.village}, ` : ''}${profile.regency}`
+        : undefined;
+      const { reply } = await askAoiAssistant({
+        prompt: trimmed,
+        targetLang,
+        history: assistantMessages.slice(-6),
+        citizenContext: {
+          citizenName,
+          balanceAbh,
+          streakDays,
+          region: regionStr,
+        },
+      });
+
+      const botMsg: AssistantMessage = {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        text: reply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setAssistantMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      const errMsg: AssistantMessage = {
+        id: `err-${Date.now() + 1}`,
+        role: 'assistant',
+        text: err instanceof Error ? err.message : 'Gagal menghubungi ABHYUDAYA AI.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isError: true,
+      };
+      setAssistantMessages((prev) => [...prev, errMsg]);
+    } finally {
+      setAssistantLoading(false);
+    }
   };
 
   // Dynamic leaderboard keeping ABHYUDAYAN #001 live at #1 with current stats!
@@ -849,6 +995,7 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       ? {
           ...entry,
           name: citizenName,
+          region: profile.regency ? `${profile.village}, ${profile.regency}` : entry.region,
           balanceAbh,
           ubiDays: streakDays,
           farmerHelpCount,
@@ -875,7 +1022,12 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         activeNodes: 1000000,
         digitalSoulId: 'DS-ABHYUDAYAN-001',
         citizenName,
+        profile,
+        showCompleteProfileModal,
+        setShowCompleteProfileModal,
         joinAsAbhyudayan,
+        saveProfile,
+        verifyTransactionPin,
         balanceAbh,
         balanceHistory,
         streakDays,
@@ -894,7 +1046,9 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         marketProducts,
         eduCourses: INITIAL_EDU_COURSES,
         assistantMessages,
+        assistantLoading,
         lastToast,
+        showToast,
         dismissToast,
         claimDailyUbi,
         simulateReferralJoin,
