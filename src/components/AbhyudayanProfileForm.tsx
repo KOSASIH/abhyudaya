@@ -42,7 +42,8 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
   cancelLabel,
   onSaved,
 }) => {
-  const { lang, profile, saveProfile } = useAbhyudaya();
+  const { lang, profile, saveProfile, setShowCompleteProfileModal, setShowLoginModal } =
+    useAbhyudaya();
 
   const [form, setForm] = useState<AbhyudayanProfile>({
     ...profile,
@@ -53,10 +54,12 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
   const [confirmPin, setConfirmPin] = useState<string>(profile.transactionPin || '');
   const [showPin, setShowPin] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [duplicateIdentifier, setDuplicateIdentifier] = useState<string | null>(null);
 
   const updateField = <K extends keyof AbhyudayanProfile>(key: K, value: AbhyudayanProfile[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     if (errorMsg) setErrorMsg(null);
+    if (duplicateIdentifier) setDuplicateIdentifier(null);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -92,6 +95,9 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
     const res = saveProfile(form);
     if (!res.ok) {
       setErrorMsg(res.error || 'Mohon lengkapi semua data wajib.');
+      if (res.duplicateAccount) {
+        setDuplicateIdentifier(res.duplicateIdentifier || form.email.trim());
+      }
       return;
     }
 
@@ -105,9 +111,23 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {errorMsg && (
-        <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-semibold">
-          <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-semibold space-y-2">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <span>{errorMsg}</span>
+          </div>
+          {duplicateIdentifier && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowCompleteProfileModal(false);
+                setShowLoginModal(true, duplicateIdentifier);
+              }}
+              className="ml-7 px-4 py-2 text-xs font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-lg cursor-pointer"
+            >
+              {lang === 'id' ? 'Masuk / Login Sekarang →' : 'Sign In Now →'}
+            </button>
+          )}
         </div>
       )}
 

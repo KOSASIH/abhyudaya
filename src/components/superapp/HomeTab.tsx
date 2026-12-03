@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowRightLeft,
   BrainCircuit,
+  CheckCircle2,
   Flame,
   Globe2,
   Languages,
@@ -11,13 +13,20 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  Square,
   Trophy,
+  Truck,
   Volume2,
   Wallet,
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { INTELLIGENCE_LAYERS } from '../../data/initialData';
-import { LayerSimulationResult } from '../../services/aoiClient';
+import {
+  generateVoiceAudio,
+  LayerSimulationResult,
+  OiDispatchResult,
+  TtsVoiceName,
+} from '../../services/aoiClient';
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -45,6 +54,7 @@ export const HomeTab: React.FC = () => {
     assistantLoading,
     sendAssistantPrompt,
     triggerAoiRebalance,
+    dispatchResourceCorridor,
     openSuperAppTab,
     setMainView,
     setShowCompleteProfileModal,
@@ -54,11 +64,36 @@ export const HomeTab: React.FC = () => {
   const [targetTranslateLang, setTargetTranslateLang] = useState('Bahasa Indonesia');
   const [isListening, setIsListening] = useState(false);
 
+  // Real Gemini TTS audio playback state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [selectedVoice, setSelectedVoice] = useState<TtsVoiceName>('Kore');
+  const [loadingVoiceKey, setLoadingVoiceKey] = useState<string | null>(null);
+  const [playingVoiceKey, setPlayingVoiceKey] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+
   const [activeLayerIdx, setActiveLayerIdx] = useState(7);
   const [scenarioInput, setScenarioInput] = useState('');
   const [simLoading, setSimLoading] = useState(false);
   const [simError, setSimError] = useState<string | null>(null);
   const [simResult, setSimResult] = useState<LayerSimulationResult | null>(null);
+
+  // Layer 4 OI Resource Balancing Radar state
+  const [surplusRegion, setSurplusRegion] = useState('Subak Tabanan, Bali');
+  const [deficitRegion, setDeficitRegion] = useState('Desa Kekeringan Timor Tengah, NTT');
+  const [resourceType, setResourceType] = useState<'Beras' | 'Air' | 'Listrik'>('Beras');
+  const [dispatchAmount, setDispatchAmount] = useState('1200');
+  const [oiLoading, setOiLoading] = useState(false);
+  const [oiError, setOiError] = useState<string | null>(null);
+  const [oiResult, setOiResult] = useState<OiDispatchResult | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
 
   const selectedLayer = INTELLIGENCE_LAYERS[activeLayerIdx];
 
@@ -93,15 +128,55 @@ export const HomeTab: React.FC = () => {
     rec.start();
   };
 
-  const handleSpeakText = (text: string) => {
+  const stopActiveAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setPlayingVoiceKey(null);
+  };
+
+  const handleSpeakText = async (key: string, text: string) => {
+    setVoiceError(null);
+    if (playingVoiceKey === key) {
+      stopActiveAudio();
+      return;
+    }
+    stopActiveAudio();
+    if (loadingVoiceKey) return;
+
+    setLoadingVoiceKey(key);
     try {
-      if (!('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = targetTranslateLang === 'English' ? 'en-US' : 'id-ID';
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // ignore synthesis errors
+      const { audioBase64, mimeType } = await generateVoiceAudio({
+        text,
+        lang: targetTranslateLang,
+        voiceName: selectedVoice,
+      });
+      const audio = new Audio(`data:${mimeType};base64,${audioBase64}`);
+      audioRef.current = audio;
+      setPlayingVoiceKey(key);
+      audio.onended = () => {
+        if (audioRef.current === audio) {
+          audioRef.current = null;
+        }
+        setPlayingVoiceKey(null);
+      };
+      audio.onerror = () => {
+        setPlayingVoiceKey(null);
+        setVoiceError(
+          lang === 'id'
+            ? 'Gagal memutar file audio dari browser.'
+            : 'Unable to play generated audio in browser.'
+        );
+      };
+      await audio.play();
+    } catch (err) {
+      setPlayingVoiceKey(null);
+      setVoiceError(
+        err instanceof Error ? err.message : 'Gagal membuat suara alami Gemini TTS.'
+      );
+    } finally {
+      setLoadingVoiceKey(null);
     }
   };
 
@@ -120,6 +195,35 @@ export const HomeTab: React.FC = () => {
       setSimError(err instanceof Error ? err.message : 'Gagal menjalankan simulasi AI.');
     } finally {
       setSimLoading(false);
+    }
+  };
+
+  const handleDispatchOi = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (oiLoading) return;
+    const numericAmount = Number(dispatchAmount);
+    if (!surplusRegion.trim() || !deficitRegion.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+      setOiError(
+        lang === 'id'
+          ? 'Isi wilayah asal, wilayah tujuan, dan jumlah pasokan yang valid.'
+          : 'Provide valid origin region, destination region, and amount.'
+      );
+      return;
+    }
+    setOiLoading(true);
+    setOiError(null);
+    try {
+      const res = await dispatchResourceCorridor({
+        surplusRegion: surplusRegion.trim(),
+        deficitRegion: deficitRegion.trim(),
+        resourceType,
+        amount: numericAmount,
+      });
+      setOiResult(res);
+    } catch (err) {
+      setOiError(err instanceof Error ? err.message : 'Gagal mengirim jalur Lapis 4 OI.');
+    } finally {
+      setOiLoading(false);
     }
   };
 
@@ -279,7 +383,7 @@ export const HomeTab: React.FC = () => {
         </div>
       </div>
 
-      {/* Pesan AOI */}
+      {/* Pesan AOI + Gemini Voice Briefing */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-bold text-sky-800">
@@ -290,13 +394,46 @@ export const HomeTab: React.FC = () => {
             “{lang === 'id' ? aoiDailyMessageId : aoiDailyMessageEn}”
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openSuperAppTab('scan')}
-          className="px-4 py-2.5 text-sm font-bold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          {lang === 'id' ? 'Buka ABHYUDAYA SCAN' : 'Open ABHYUDAYA SCAN'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={loadingVoiceKey !== null && loadingVoiceKey !== 'daily-aoi'}
+            onClick={() =>
+              handleSpeakText(
+                'daily-aoi',
+                lang === 'id'
+                  ? `Salam sejahtera ${citizenName}. ${aoiDailyMessageId} Saldo Anda saat ini ${balanceAbh} ABH.`
+                  : `Peace and prosperity ${citizenName}. ${aoiDailyMessageEn} Your balance is ${balanceAbh} ABH.`
+              )
+            }
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
+          >
+            {loadingVoiceKey === 'daily-aoi' ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : playingVoiceKey === 'daily-aoi' ? (
+              <Square className="w-4 h-4" />
+            ) : (
+              <Volume2 className="w-4 h-4" />
+            )}
+            <span>
+              {playingVoiceKey === 'daily-aoi'
+                ? lang === 'id'
+                  ? 'Hentikan Audio'
+                  : 'Stop Audio'
+                : lang === 'id'
+                ? 'Dengar Briefing AOI'
+                : 'Listen AOI Briefing'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openSuperAppTab('scan')}
+            className="px-4 py-2.5 text-sm font-bold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
+          >
+            {lang === 'id' ? 'Buka ABHYUDAYA SCAN' : 'Open ABHYUDAYA SCAN'}
+          </button>
+        </div>
       </div>
 
       {/* Real-Time AI Assistant & 8-Layer Live Engine */}
@@ -317,23 +454,35 @@ export const HomeTab: React.FC = () => {
                   : 'Context-aware real AI · 7,000 languages · Voice ready'}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Languages className="w-4 h-4 text-sky-700" />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <Languages className="w-4 h-4 text-sky-700" />
+                <select
+                  value={targetTranslateLang}
+                  onChange={(e) => setTargetTranslateLang(e.target.value)}
+                  aria-label="Target language"
+                  className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                >
+                  <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                  <option value="English">English</option>
+                  <option value="Basa Jawa">Basa Jawa</option>
+                  <option value="Basa Sunda">Basa Sunda</option>
+                  <option value="العربية">العربية (Arab)</option>
+                  <option value="日本語">日本語 (Jepang)</option>
+                  <option value="中文">中文 (Mandarin)</option>
+                  <option value="Español">Español</option>
+                  <option value="Français">Français</option>
+                </select>
+              </div>
               <select
-                value={targetTranslateLang}
-                onChange={(e) => setTargetTranslateLang(e.target.value)}
-                aria-label="Target language"
-                className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                value={selectedVoice}
+                onChange={(e) => setSelectedVoice(e.target.value as TtsVoiceName)}
+                aria-label="Gemini Voice"
+                className="text-xs font-semibold text-slate-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5"
               >
-                <option value="Bahasa Indonesia">Bahasa Indonesia</option>
-                <option value="English">English</option>
-                <option value="Basa Jawa">Basa Jawa</option>
-                <option value="Basa Sunda">Basa Sunda</option>
-                <option value="العربية">العربية (Arab)</option>
-                <option value="日本語">日本語 (Jepang)</option>
-                <option value="中文">中文 (Mandarin)</option>
-                <option value="Español">Español</option>
-                <option value="Français">Français</option>
+                <option value="Kore">Suara: Kore</option>
+                <option value="Puck">Suara: Puck</option>
+                <option value="Zephyr">Suara: Zephyr</option>
               </select>
             </div>
           </div>
@@ -379,12 +528,31 @@ export const HomeTab: React.FC = () => {
                   <div className="flex items-center justify-end mt-2">
                     <button
                       type="button"
-                      onClick={() => handleSpeakText(msg.text)}
-                      title={lang === 'id' ? 'Bacakan suara' : 'Read aloud'}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-800 hover:underline cursor-pointer"
+                      disabled={loadingVoiceKey !== null && loadingVoiceKey !== msg.id}
+                      onClick={() => handleSpeakText(msg.id, msg.text)}
+                      title={lang === 'id' ? 'Dengar suara Gemini TTS' : 'Listen via Gemini TTS'}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 hover:bg-sky-100 cursor-pointer"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>{lang === 'id' ? 'Dengar' : 'Listen'}</span>
+                      {loadingVoiceKey === msg.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : playingVoiceKey === msg.id ? (
+                        <Square className="w-3.5 h-3.5" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {loadingVoiceKey === msg.id
+                          ? lang === 'id'
+                            ? 'Menyiapkan Suara...'
+                            : 'Synthesizing...'
+                          : playingVoiceKey === msg.id
+                          ? lang === 'id'
+                            ? 'Berhenti'
+                            : 'Stop'
+                          : lang === 'id'
+                          ? 'Dengar Suara AI'
+                          : 'Listen AI Voice'}
+                      </span>
                     </button>
                   </div>
                 )}
@@ -401,6 +569,13 @@ export const HomeTab: React.FC = () => {
               </div>
             )}
           </div>
+
+          {voiceError && (
+            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{voiceError}</span>
+            </div>
+          )}
 
           <form onSubmit={handleAsk} className="flex items-center gap-2">
             <input
@@ -569,6 +744,175 @@ export const HomeTab: React.FC = () => {
           )}
         </section>
       </div>
+
+      {/* Lapis 4 OI — Radar Penyeimbang Surplus ke Wilayah Kekurangan (< 1 Jam) */}
+      <section className="bg-white border border-sky-300/90 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <p className="text-xs font-bold text-sky-800">
+              LAPIS 4 OI · RADAR PENYEIMBANG KELIMPAHAN BUMI
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">
+              {lang === 'id'
+                ? 'Distribusi Surplus Pangan, Air & Energi Nusantara (< 1 Jam)'
+                : 'Nusantara Surplus Food, Water & Energy Dispatch (< 1 Hr)'}
+            </h2>
+          </div>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 self-start">
+            <Truck className="w-4 h-4" />
+            <span>Fee 0 ABH · Tanpa Tengkulak</span>
+          </div>
+        </div>
+
+        {/* Preset Surplus -> Deficit Corridors */}
+        <div className="flex flex-wrap gap-2">
+          {[
+            {
+              label: 'Subak Tabanan (+1.200 Kg Beras) → Desa Kekeringan NTT',
+              surplus: 'Subak Tabanan, Bali',
+              deficit: 'Desa Kekeringan Timor Tengah, NTT',
+              type: 'Beras' as const,
+              amt: '1200',
+            },
+            {
+              label: 'Mata Air Kuningan (+800 L Air) → Pesisir Utara Jawa',
+              surplus: 'Mata Air Gunung Ciremai, Kuningan',
+              deficit: 'Desa Pesisir Utara Indramayu',
+              type: 'Air' as const,
+              amt: '800',
+            },
+            {
+              label: 'Surya Luragung (+2.500 kWh Listrik) → Sekolah Terpencil',
+              surplus: 'Panel Surya Komunitas Luragung',
+              deficit: 'Sekolah & Posyandu Daerah Terpencil',
+              type: 'Listrik' as const,
+              amt: '2500',
+            },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setSurplusRegion(preset.surplus);
+                setDeficitRegion(preset.deficit);
+                setResourceType(preset.type);
+                setDispatchAmount(preset.amt);
+                setOiResult(null);
+                setOiError(null);
+              }}
+              className="px-3 py-2 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 rounded-xl cursor-pointer text-left"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+
+        <form onSubmit={handleDispatchOi} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className="md:col-span-3 space-y-1">
+            <label className="text-xs font-bold text-slate-700">
+              {lang === 'id' ? 'Wilayah Surplus (Pengirim)' : 'Surplus Origin'}
+            </label>
+            <input
+              type="text"
+              value={surplusRegion}
+              onChange={(e) => setSurplusRegion(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+            />
+          </div>
+
+          <div className="md:col-span-3 space-y-1">
+            <label className="text-xs font-bold text-slate-700">
+              {lang === 'id' ? 'Wilayah Kebutuhan (Tujuan)' : 'Deficit Destination'}
+            </label>
+            <input
+              type="text"
+              value={deficitRegion}
+              onChange={(e) => setDeficitRegion(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+            />
+          </div>
+
+          <div className="md:col-span-2 space-y-1">
+            <label className="text-xs font-bold text-slate-700">
+              {lang === 'id' ? 'Komoditas' : 'Resource'}
+            </label>
+            <select
+              value={resourceType}
+              onChange={(e) => setResourceType(e.target.value as 'Beras' | 'Air' | 'Listrik')}
+              className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+            >
+              <option value="Beras">Beras (Kg)</option>
+              <option value="Air">Air Bersih (L)</option>
+              <option value="Listrik">Listrik Surya (kWh)</option>
+            </select>
+          </div>
+
+          <div className="md:col-span-2 space-y-1">
+            <label className="text-xs font-bold text-slate-700">
+              {lang === 'id' ? 'Jumlah' : 'Amount'}
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="1000000"
+              value={dispatchAmount}
+              onChange={(e) => setDispatchAmount(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              disabled={oiLoading}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl cursor-pointer min-h-[46px]"
+            >
+              {oiLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ArrowRightLeft className="w-4 h-4" />
+              )}
+              <span>{oiLoading ? 'Merutekan...' : lang === 'id' ? 'Kirim OI' : 'Dispatch'}</span>
+            </button>
+          </div>
+        </form>
+
+        {oiError && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{oiError}</span>
+          </div>
+        )}
+
+        {oiResult && (
+          <div className="bg-emerald-50/75 border border-emerald-300 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 font-extrabold text-emerald-950">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+                <span>
+                  {lang === 'id'
+                    ? 'Rute Otonom Lapis 4 OI Aktif & Tercatat di SCAN'
+                    : 'Layer 4 OI Autonomous Corridor Active & Logged'}
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono-tabular text-xs font-bold text-emerald-900">
+                ETA: {oiResult.etaLabel}
+              </span>
+            </div>
+            <p className="text-slate-800 leading-relaxed">
+              <strong>{lang === 'id' ? 'Jalur Logistik:' : 'Route Plan:'}</strong> {oiResult.routePlan}
+            </p>
+            <p className="text-emerald-950 font-semibold leading-relaxed">
+              <strong>{lang === 'id' ? 'Dampak Warga:' : 'Citizen Impact:'}</strong>{' '}
+              {oiResult.caloriesOrUnitsDelivered}
+            </p>
+            <p className="text-xs text-slate-700">
+              <strong>{lang === 'id' ? 'Jaminan Cadangan:' : 'Reserve Stability:'}</strong>{' '}
+              {oiResult.stabilityNote}
+            </p>
+          </div>
+        )}
+      </section>
     </div>
   );
 };

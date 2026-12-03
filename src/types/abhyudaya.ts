@@ -59,6 +59,18 @@ export interface AbhyudayanProfile {
   updatedAt?: string;
 }
 
+export interface AbhyudayanAccount extends AbhyudayanProfile {
+  digitalSoulId: string;
+  balanceAbh: number;
+  balanceHistory: number[];
+  streakDays: number;
+  joinedAt: string;
+  referralCount: number;
+  farmerHelpCount: number;
+  earnedCertificates: string[];
+  votedChoices: Record<string, string>;
+}
+
 export interface ScanTransaction {
   id: string;
   txCode: string;

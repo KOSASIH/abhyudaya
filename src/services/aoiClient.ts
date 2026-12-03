@@ -118,3 +118,30 @@ export async function analyzePolicyImpactWithAoi(params: {
 }): Promise<PolicyImpactResponse> {
   return postJson('/api/aoi/policy-impact', params);
 }
+
+export interface OiDispatchResult {
+  routePlan: string;
+  etaLabel: string;
+  caloriesOrUnitsDelivered: string;
+  stabilityNote: string;
+}
+
+export type TtsVoiceName = 'Kore' | 'Puck' | 'Zephyr';
+
+export async function dispatchOiCorridor(params: {
+  surplusRegion: string;
+  deficitRegion: string;
+  resourceType: 'Beras' | 'Air' | 'Listrik';
+  amount: number;
+  lang: Language;
+}): Promise<OiDispatchResult> {
+  return postJson('/api/aoi/oi-dispatch', params);
+}
+
+export async function generateVoiceAudio(params: {
+  text: string;
+  lang: string;
+  voiceName?: TtsVoiceName;
+}): Promise<{ audioBase64: string; mimeType: string }> {
+  return postJson('/api/aoi/tts', params);
+}

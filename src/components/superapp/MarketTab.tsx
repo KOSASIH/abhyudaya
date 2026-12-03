@@ -4,11 +4,15 @@ import {
   Camera,
   ImagePlus,
   Loader2,
+  Minus,
   PackageCheck,
+  Plus,
   QrCode,
   ShoppingBag,
+  ShoppingCart,
   Sparkles,
   Sprout,
+  Trash2,
 } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
@@ -59,11 +63,14 @@ async function compressImageToJpegBase64(file: File): Promise<{
 }
 
 export const MarketTab: React.FC = () => {
-  const { lang, profile, marketProducts, buyMarketProduct, balanceAbh } = useAbhyudaya();
+  const { lang, profile, marketProducts, buyMarketProduct, checkoutMarketCart, balanceAbh } =
+    useAbhyudaya();
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('scan');
   const [pendingProduct, setPendingProduct] = useState<MarketProduct | null>(null);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [pendingCartCheckout, setPendingCartCheckout] = useState(false);
 
   // Smart Farmer & Agronomy AI Advisor State
   const [advisorQuery, setAdvisorQuery] = useState('');
@@ -83,11 +90,33 @@ export const MarketTab: React.FC = () => {
   const [visionResult, setVisionResult] = useState<VisionCropResponse | null>(null);
 
   const handleBuyClick = (item: MarketProduct) => {
-    if (profile.transactionPin) {
-      setPendingProduct(item);
-      return;
-    }
-    buyMarketProduct(item, 'Indonesia');
+    setPendingProduct(item);
+  };
+
+  const adjustCartQty = (item: MarketProduct, delta: number) => {
+    setCart((prev) => {
+      const current = prev[item.id] || 0;
+      const next = Math.max(0, Math.min(item.stock, current + delta));
+      if (next === 0) {
+        const copy = { ...prev };
+        delete copy[item.id];
+        return copy;
+      }
+      return { ...prev, [item.id]: next };
+    });
+  };
+
+  const cartItems = marketProducts
+    .map((p) => ({ product: p, qty: cart[p.id] || 0 }))
+    .filter((entry) => entry.qty > 0);
+  const totalCartQty = cartItems.reduce((s, e) => s + e.qty, 0);
+  const totalCartAbh = Number(
+    cartItems.reduce((s, e) => s + e.product.priceAbh * e.qty, 0).toFixed(2)
+  );
+
+  const handleCheckoutCartClick = () => {
+    if (cartItems.length === 0) return;
+    setPendingCartCheckout(true);
   };
 
   const handleAskAdvisor = async (qOverride?: string) => {
@@ -190,6 +219,56 @@ export const MarketTab: React.FC = () => {
         </div>
       </div>
 
+      {/* Keranjang Toko Petani Bar */}
+      {cartItems.length > 0 && (
+        <section className="bg-amber-50/90 border border-amber-300 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-amber-950">
+              <ShoppingCart className="w-4 h-4 text-amber-800" />
+              <span>
+                {lang === 'id'
+                  ? `Keranjang Toko Petani (${totalCartQty} item)`
+                  : `Farmers Market Cart (${totalCartQty} items)`}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs text-slate-800">
+              {cartItems.map(({ product, qty }) => (
+                <span
+                  key={product.id}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-semibold"
+                >
+                  {qty}x {lang === 'id' ? product.titleId : product.titleEn} (
+                  {Number((product.priceAbh * qty).toFixed(2))} ABH)
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCart({})}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl cursor-pointer min-h-[44px]"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{lang === 'id' ? 'Kosongkan' : 'Clear'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCheckoutCartClick}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer min-h-[44px]"
+            >
+              <PackageCheck className="w-4 h-4" />
+              <span>
+                {lang === 'id'
+                  ? `Checkout Semua (${totalCartAbh} ABH · Fee 0)`
+                  : `Checkout All (${totalCartAbh} ABH · 0 Fee)`}
+              </span>
+            </button>
+          </div>
+        </section>
+      )}
+
       {/* 3 Toko Petani Products with Photos & Live Stock */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {marketProducts.map((item) => {
@@ -243,23 +322,59 @@ export const MarketTab: React.FC = () => {
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={item.stock <= 0}
-                  onClick={() => handleBuyClick(item)}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer min-h-[48px]"
-                >
-                  <PackageCheck className="w-4 h-4" />
-                  <span>
-                    {item.stock > 0
-                      ? lang === 'id'
-                        ? `Beli Langsung (${item.priceAbh} ABH)`
-                        : `Buy Direct (${item.priceAbh} ABH)`
-                      : lang === 'id'
-                      ? 'Stok Habis'
-                      : 'Out of Stock'}
-                  </span>
-                </button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    disabled={item.stock <= 0}
+                    onClick={() => handleBuyClick(item)}
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-3 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-300 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+                  >
+                    <PackageCheck className="w-4 h-4 shrink-0" />
+                    <span>
+                      {item.stock > 0
+                        ? lang === 'id'
+                          ? `Beli (${item.priceAbh} ABH)`
+                          : `Buy (${item.priceAbh} ABH)`
+                        : lang === 'id'
+                        ? 'Stok Habis'
+                        : 'Out of Stock'}
+                    </span>
+                  </button>
+
+                  {item.stock > 0 && (cart[item.id] || 0) === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => adjustCartQty(item, 1)}
+                      className="inline-flex items-center justify-center gap-1.5 py-3 px-3.5 text-xs font-extrabold text-amber-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer min-h-[48px] shrink-0"
+                    >
+                      <ShoppingCart className="w-4 h-4" />
+                      <span>{lang === 'id' ? '+ Keranjang' : '+ Cart'}</span>
+                    </button>
+                  ) : item.stock > 0 ? (
+                    <div className="inline-flex items-center justify-between gap-2 px-2.5 bg-amber-50 border border-amber-300 rounded-xl min-h-[48px] shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => adjustCartQty(item, -1)}
+                        aria-label="Kurangi jumlah"
+                        className="w-8 h-8 rounded-lg bg-white border border-amber-200 flex items-center justify-center text-slate-900 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-mono-tabular text-sm font-extrabold text-slate-900 min-w-[20px] text-center">
+                        {cart[item.id]}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => adjustCartQty(item, 1)}
+                        disabled={(cart[item.id] || 0) >= item.stock}
+                        aria-label="Tambah jumlah"
+                        className="w-8 h-8 rounded-lg bg-white border border-amber-200 disabled:opacity-40 flex items-center justify-center text-slate-900 hover:bg-amber-100 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </article>
           );
@@ -446,19 +561,33 @@ export const MarketTab: React.FC = () => {
       />
 
       <PinConfirmModal
-        isOpen={Boolean(pendingProduct)}
+        isOpen={Boolean(pendingProduct) || pendingCartCheckout}
         actionSummary={
           pendingProduct
             ? lang === 'id'
               ? `Beli ${pendingProduct.titleId} (${pendingProduct.priceAbh} ABH) ke ${pendingProduct.sellerName}`
               : `Buy ${pendingProduct.titleEn} (${pendingProduct.priceAbh} ABH) from ${pendingProduct.sellerName}`
+            : pendingCartCheckout
+            ? lang === 'id'
+              ? `Checkout Keranjang ${totalCartQty} item (${totalCartAbh} ABH · Fee 0)`
+              : `Checkout Cart of ${totalCartQty} items (${totalCartAbh} ABH · 0 Fee)`
             : ''
         }
-        onClose={() => setPendingProduct(null)}
+        onClose={() => {
+          setPendingProduct(null);
+          setPendingCartCheckout(false);
+        }}
         onConfirmSuccess={() => {
           if (pendingProduct) {
             buyMarketProduct(pendingProduct, 'Indonesia');
             setPendingProduct(null);
+            return;
+          }
+          if (pendingCartCheckout) {
+            if (checkoutMarketCart(cartItems, 'Indonesia')) {
+              setCart({});
+            }
+            setPendingCartCheckout(false);
           }
         }}
       />

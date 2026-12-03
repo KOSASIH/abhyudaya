@@ -10,8 +10,37 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const MODEL_ID = 'gemini-4-hydrogen';
+const TTS_MODEL_ID = 'gemini-3.8-flash-lite-tts';
+
+const INITIAL_API_KEY = process.env.GEMINI_API_KEY?.trim();
+const HAS_INITIAL_KEY = Boolean(INITIAL_API_KEY && INITIAL_API_KEY !== 'MY_GEMINI_API_KEY');
+
+const sharedAi = HAS_INITIAL_KEY
+  ? new GoogleGenAI({
+      apiKey: INITIAL_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
+
+// speechMetadata and speechConfig require v1beta (SDK 3.0+ defaults to v1).
+const ttsAi = HAS_INITIAL_KEY
+  ? new GoogleGenAI({
+      apiKey: INITIAL_API_KEY,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
 
 function createAiClient(): GoogleGenAI | null {
+  if (sharedAi) return sharedAi;
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     return null;
@@ -522,6 +551,142 @@ Aturan wajib:
 
       const parsed = JSON.parse((response.text ?? '{}').trim());
       return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 9. Lapis 4 OI — Global & Nusantara Surplus-to-Deficit Resource Dispatch
+  app.post('/api/aoi/oi-dispatch', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk menjalankan Radar Penyeimbang OI.',
+      });
+    }
+
+    const ALLOWED_RESOURCES = new Set(['Beras', 'Air', 'Listrik']);
+    const surplusRegion =
+      typeof req.body?.surplusRegion === 'string' ? req.body.surplusRegion.trim().slice(0, 120) : '';
+    const deficitRegion =
+      typeof req.body?.deficitRegion === 'string' ? req.body.deficitRegion.trim().slice(0, 120) : '';
+    const resourceType =
+      typeof req.body?.resourceType === 'string' && ALLOWED_RESOURCES.has(req.body.resourceType)
+        ? (req.body.resourceType as 'Beras' | 'Air' | 'Listrik')
+        : 'Beras';
+    const rawAmount = Number(req.body?.amount);
+    const amount = Number.isFinite(rawAmount) ? Math.min(1_000_000, Math.max(1, Math.round(rawAmount))) : 500;
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!surplusRegion || !deficitRegion) {
+      return res.status(400).json({
+        error: 'Wilayah pengirim (surplus) dan wilayah tujuan (defisit) wajib diisi.',
+      });
+    }
+
+    const unitLabel = resourceType === 'Beras' ? 'Kg Beras' : resourceType === 'Air' ? 'Liter Air Bersih' : 'kWh Listrik Surya';
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Hitung jalur distribusi otomatis Lapis 4 OI (Omni Intelligence):
+Sumber Surplus: ${surplusRegion}
+Wilayah Tujuan Kebutuhan: ${deficitRegion}
+Komoditas & Jumlah: ${amount} ${unitLabel} (Biaya Kirim 0 ABH, target tiba di bawah 1 jam).`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Lapis 4 OI (Omni Intelligence — Koordinator Kelimpahan Bumi ABHYUDAYA). Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          }. Rancang pengiriman otonom tanpa tengkulak dari wilayah surplus ke wilayah yang membutuhkan dalam waktu kurang dari 1 jam sambil memastikan stok pengirim tetap aman.`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              routePlan: {
+                type: Type.STRING,
+                description: 'Rincian jalur logistik darat/drone/jaringan listrik pintas dalam 1-2 kalimat.',
+              },
+              etaLabel: {
+                type: Type.STRING,
+                description: 'Estimasi waktu tiba singkat di bawah 1 jam, misal: 42 menit via Koridor Pintas Nusantara.',
+              },
+              caloriesOrUnitsDelivered: {
+                type: Type.STRING,
+                description: 'Dampak langsung ke keluarga atau fasilitas warga penerima.',
+              },
+              stabilityNote: {
+                type: Type.STRING,
+                description: 'Konfirmasi cadangan wilayah pengirim tetap aman & seimbang.',
+              },
+            },
+            required: ['routePlan', 'etaLabel', 'caloriesOrUnitsDelivered', 'stabilityNote'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 10. Natural Voice Speech Audio (Gemini 3.8 Flash Lite TTS via v1beta)
+  app.post('/api/aoi/tts', async (req, res) => {
+    if (!ttsAi) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk suara alami Gemini TTS.',
+      });
+    }
+
+    const ALLOWED_VOICES = new Set(['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir']);
+    const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 600) : '';
+    const langLabel =
+      typeof req.body?.lang === 'string' && req.body.lang.trim()
+        ? req.body.lang.trim().slice(0, 60)
+        : 'Bahasa Indonesia';
+    const voiceName =
+      typeof req.body?.voiceName === 'string' && ALLOWED_VOICES.has(req.body.voiceName)
+        ? req.body.voiceName
+        : 'Kore';
+
+    if (!text) {
+      return res.status(400).json({ error: 'Teks untuk dibacakan tidak boleh kosong.' });
+    }
+
+    try {
+      const response = await ttsAi.models.generateContent({
+        model: TTS_MODEL_ID,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text,
+                speechMetadata: {
+                  style: `Clear, warm, trustworthy narrator speaking ${langLabel}`,
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
+        },
+      });
+
+      const audioBase64 = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (!audioBase64) {
+        return res.status(502).json({ error: 'Layanan suara Gemini TTS tidak mengembalikan audio.' });
+      }
+      return res.json({ audioBase64, mimeType: 'audio/wav' });
     } catch (err) {
       return handleAiError(res, err);
     }

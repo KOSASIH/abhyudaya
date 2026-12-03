@@ -42,7 +42,9 @@ export const WalletTab: React.FC = () => {
   const [copiedRef, setCopiedRef] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('show');
-  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pendingPinAction, setPendingPinAction] = useState<
+    'send' | 'ubi-today' | 'ubi-simulate' | null
+  >(null);
 
   const parsedAmount = Number(amount) || 0;
 
@@ -75,11 +77,11 @@ export const WalletTab: React.FC = () => {
 
   const handleTransfer = (e: React.FormEvent) => {
     e.preventDefault();
-    if (profile.transactionPin) {
-      setPinModalOpen(true);
-      return;
-    }
-    executeTransfer();
+    setPendingPinAction('send');
+  };
+
+  const handleUbiAction = (advanceDay: boolean) => {
+    setPendingPinAction(advanceDay ? 'ubi-simulate' : 'ubi-today');
   };
 
   return (
@@ -228,7 +230,7 @@ export const WalletTab: React.FC = () => {
           <div className="space-y-2.5">
             <button
               type="button"
-              onClick={() => claimDailyUbi(false)}
+              onClick={() => handleUbiAction(false)}
               className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
             >
               <Coins className="w-5 h-5" />
@@ -239,7 +241,7 @@ export const WalletTab: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => claimDailyUbi(true)}
+              onClick={() => handleUbiAction(true)}
               className="w-full py-2.5 px-4 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl cursor-pointer"
             >
               {lang === 'id'
@@ -416,14 +418,32 @@ export const WalletTab: React.FC = () => {
       />
 
       <PinConfirmModal
-        isOpen={pinModalOpen}
+        isOpen={Boolean(pendingPinAction)}
         actionSummary={
-          lang === 'id'
+          pendingPinAction === 'ubi-today'
+            ? lang === 'id'
+              ? 'Konfirmasi Klaim UBI Harian (+1 ABH)'
+              : 'Confirm Daily UBI Claim (+1 ABH)'
+            : pendingPinAction === 'ubi-simulate'
+            ? lang === 'id'
+              ? `Konfirmasi Simulasi Klaim UBI (Hari ke-${streakDays >= 7 ? 1 : streakDays + 1})`
+              : `Confirm UBI Simulation Claim (Day ${streakDays >= 7 ? 1 : streakDays + 1})`
+            : lang === 'id'
             ? `Kirim ${parsedAmount} ABH ke ${recipient}`
             : `Send ${parsedAmount} ABH to ${recipient}`
         }
-        onClose={() => setPinModalOpen(false)}
-        onConfirmSuccess={executeTransfer}
+        onClose={() => setPendingPinAction(null)}
+        onConfirmSuccess={() => {
+          const action = pendingPinAction;
+          setPendingPinAction(null);
+          if (action === 'ubi-today') {
+            claimDailyUbi(false);
+          } else if (action === 'ubi-simulate') {
+            claimDailyUbi(true);
+          } else if (action === 'send') {
+            executeTransfer();
+          }
+        }}
       />
     </div>
   );

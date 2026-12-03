@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, Loader2, Lock, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { AlertCircle, Download, Loader2, Lock, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { ScanFilter, ScanTransaction } from '../../types/abhyudaya';
 import { auditScanWithAoi } from '../../services/aoiClient';
@@ -50,6 +50,82 @@ export const ScanTab: React.FC = () => {
     }
   };
 
+  const triggerDownload = (filename: string, mimeType: string, content: string) => {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const escapeCsvCell = (val: string | number) => {
+    const s = String(val ?? '');
+    if (/[",\n\r]/.test(s)) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+
+  const exportLedgerCsv = () => {
+    const headers = [
+      'TX_Code',
+      'Block',
+      'Timestamp',
+      'Category',
+      'Description',
+      'From',
+      'To',
+      'Signed_Amount',
+      'Citizen_Pool_99pct',
+      'Maintenance_1pct',
+      'Citizen_Fee_ABH',
+      'Verified_By',
+      'Storage_Proof',
+      'Hash',
+    ];
+    const rows = filtered.map((tx) =>
+      [
+        tx.txCode,
+        tx.blockNumber,
+        tx.timestamp,
+        tx.category,
+        lang === 'id' ? tx.titleId : tx.titleEn,
+        tx.from,
+        tx.to,
+        tx.signedLabel,
+        tx.citizenShareAbh,
+        tx.genesisFeeAbh,
+        tx.feeAbh,
+        tx.verifiedByLayer,
+        tx.storageProof,
+        tx.hash,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+    const csvContent = `\uFEFF${headers.join(',')}\n${rows.join('\n')}`;
+    triggerDownload('abhyudaya-scan-ledger.csv', 'text/csv;charset=utf-8;', csvContent);
+  };
+
+  const exportLedgerJson = () => {
+    const payload = {
+      network: 'ABHYUDAYA CHAIN · Web4 Public Ledger',
+      exportedAt: new Date().toISOString(),
+      filter,
+      totalRecords: filtered.length,
+      transactions: filtered,
+    };
+    triggerDownload(
+      'abhyudaya-scan-ledger.json',
+      'application/json;charset=utf-8;',
+      JSON.stringify(payload, null, 2)
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
@@ -67,8 +143,8 @@ export const ScanTab: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className="relative w-full sm:w-64">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-56">
               <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -85,10 +161,28 @@ export const ScanTab: React.FC = () => {
               type="button"
               disabled={auditLoading}
               onClick={handleRunAudit}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl cursor-pointer whitespace-nowrap min-h-[44px]"
             >
               {auditLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{lang === 'id' ? 'Audit Cerdas AOI' : 'Run AI Audit'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exportLedgerCsv}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl cursor-pointer whitespace-nowrap min-h-[44px]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={exportLedgerJson}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl cursor-pointer whitespace-nowrap min-h-[44px]"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>JSON</span>
             </button>
           </div>
         </div>

@@ -1,21 +1,45 @@
 import React from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import { AbhyudayaProvider, useAbhyudaya } from './context/AbhyudayaContext';
 import { TopBar } from './components/TopBar';
 import { LandingView } from './components/LandingView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { ProfileView } from './components/ProfileView';
 import { CompleteProfileModal } from './components/CompleteProfileModal';
+import { QuickJoinModal } from './components/QuickJoinModal';
+import { LoginModal } from './components/LoginModal';
+import { LogoutConfirmModal } from './components/LogoutConfirmModal';
 import { WhitepaperView } from './components/WhitepaperView';
 import { RoadmapView } from './components/RoadmapView';
 import { GitHubPublicView } from './components/GitHubPublicView';
 import { SuperAppShell } from './components/superapp/SuperAppShell';
 
 const AbhyudayaRoot: React.FC = () => {
-  const { lang, mainView, setMainView } = useAbhyudaya();
+  const { lang, mainView, setMainView, lastToast, dismissToast } = useAbhyudaya();
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FDFCF9] text-slate-900">
       <TopBar />
+
+      {/* Global Toast Notification for Landing / Public Views (Logout, Login, Reset PIN) */}
+      {lastToast && mainView !== 'app' && mainView !== 'profile' && (
+        <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-xl px-4 py-3 text-xs sm:text-sm shadow-sm">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span className="font-bold">{lastToast.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={dismissToast}
+              aria-label="Tutup notifikasi"
+              className="p-1 text-emerald-800 hover:text-emerald-950 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex-1">
         {mainView === 'landing' && <LandingView />}
@@ -27,6 +51,9 @@ const AbhyudayaRoot: React.FC = () => {
         {mainView === 'github' && <GitHubPublicView />}
       </div>
 
+      <QuickJoinModal />
+      <LoginModal />
+      <LogoutConfirmModal />
       <CompleteProfileModal />
 
       {/* Clean V2 Public Footer */}

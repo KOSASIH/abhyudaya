@@ -1,12 +1,43 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Menu, UserCircle2, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Menu,
+  RefreshCw,
+  UserCircle2,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
 import { MainView } from '../types/abhyudaya';
 import { AbhyudayaLogo } from './AbhyudayaLogo';
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AB';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
+
 export const TopBar: React.FC = () => {
-  const { lang, mainView, setMainView, openSuperAppTab, profile, citizenName } = useAbhyudaya();
+  const {
+    lang,
+    mainView,
+    setMainView,
+    openSuperAppTab,
+    isLoggedIn,
+    citizenName,
+    profile,
+    balanceAbh,
+    setShowLoginModal,
+    setShowJoinModal,
+    setShowLogoutModal,
+  } = useAbhyudaya();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const navItems: { id: MainView; labelId: string; labelEn: string }[] = [
     { id: 'landing', labelId: 'Beranda', labelEn: 'Home' },
@@ -16,16 +47,30 @@ export const TopBar: React.FC = () => {
     { id: 'github', labelId: 'GitHub', labelEn: 'GitHub' },
   ];
 
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   const handleNav = (view: MainView) => {
     setMainView(view);
     setMobileMenuOpen(false);
+    setDropdownOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const displayName = profile.fullName || citizenName;
+  const initials = getInitials(displayName);
 
   return (
     <header className="w-full bg-white border-b border-slate-200 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
-        {/* Zone 1: Big Rising Sun Logo + ABHYUDAYA Wordmark (never clipped) */}
+        {/* Zone 1: Big Rising Sun Logo + ABHYUDAYA Wordmark */}
         <button
           type="button"
           onClick={() => handleNav('landing')}
@@ -58,46 +103,125 @@ export const TopBar: React.FC = () => {
           })}
         </nav>
 
-        {/* Zone 3: Profile Icon + Primary Super-App Action */}
+        {/* Zone 3: Auth Actions OR Logged-In Avatar Dropdown */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => handleNav('profile')}
-            aria-label={lang === 'id' ? 'Buka Profil ABHYUDAYAN' : 'Open ABHYUDAYAN Profile'}
-            className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[42px] ${
-              mainView === 'profile'
-                ? 'bg-amber-50 border-amber-400 text-amber-950'
-                : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
-            }`}
-          >
-            <UserCircle2 className="w-5 h-5 text-sky-700 shrink-0" />
-            <span className="hidden md:inline max-w-[130px] truncate">{citizenName}</span>
-            {profile.isVerified ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <span className="text-[11px] font-extrabold text-amber-800">+5 ABH</span>
-            )}
-          </button>
+          {!isLoggedIn ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowLoginModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
+              >
+                <LogIn className="w-4 h-4 text-sky-700" />
+                <span>{lang === 'id' ? 'Masuk' : 'Sign In'}</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (mainView === 'app') {
-                handleNav('landing');
-              } else {
-                openSuperAppTab('home');
-              }
-            }}
-            className="hidden sm:inline-flex items-center justify-center px-4 sm:px-5 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
-          >
-            {mainView === 'app'
-              ? lang === 'id'
-                ? 'Beranda'
-                : 'Overview'
-              : lang === 'id'
-              ? 'Buka Super-App'
-              : 'Open Super-App'}
-          </button>
+              <button
+                type="button"
+                onClick={() => setShowJoinModal(true)}
+                className="hidden sm:inline-flex items-center justify-center px-4 sm:px-5 py-2 text-xs sm:text-sm font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
+              >
+                {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+              </button>
+            </>
+          ) : (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                type="button"
+                onClick={() => setDropdownOpen((v) => !v)}
+                aria-expanded={dropdownOpen}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/70 hover:bg-amber-100/70 text-slate-900 transition-colors cursor-pointer min-h-[44px]"
+              >
+                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FFD700] to-amber-400 border border-amber-500 flex items-center justify-center font-display text-xs font-extrabold text-slate-950 shrink-0">
+                  {initials}
+                </span>
+                <span className="text-left hidden sm:block">
+                  <span className="block text-xs font-extrabold text-slate-900 max-w-[120px] truncate leading-tight">
+                    {citizenName}
+                  </span>
+                  <span className="block font-mono-tabular text-[11px] font-bold text-emerald-800 leading-tight">
+                    {balanceAbh} ABH
+                  </span>
+                </span>
+                <span className="sm:hidden font-mono-tabular text-xs font-extrabold text-amber-900">
+                  {balanceAbh} ABH
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-600 transition-transform ${
+                    dropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {dropdownOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-2xl shadow-xl py-2 z-50"
+                >
+                  <div className="px-4 py-2.5 border-b border-slate-100">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">{citizenName}</p>
+                    <p className="font-mono-tabular text-xs font-bold text-amber-800 mt-0.5">
+                      {balanceAbh} ABH
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleNav('profile')}
+                    className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <UserCircle2 className="w-4 h-4 text-sky-700" />
+                    <span>{lang === 'id' ? 'Lihat Profil Saya' : 'View My Profile'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      openSuperAppTab('wallet');
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <Wallet className="w-4 h-4 text-emerald-700" />
+                    <span>{lang === 'id' ? 'Wallet Saya' : 'My Wallet'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      setShowLoginModal(true);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-4 h-4 text-amber-700" />
+                    <span>
+                      {lang === 'id' ? 'Ganti Akun / Masuk Akun Lain' : 'Switch Account'}
+                    </span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setDropdownOpen(false);
+                      setShowLogoutModal(true);
+                    }}
+                    className="w-full px-4 py-2.5 text-left text-sm font-bold text-red-700 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4 text-red-600" />
+                    <span>{lang === 'id' ? 'Keluar / Logout' : 'Log Out'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             type="button"
@@ -128,28 +252,74 @@ export const TopBar: React.FC = () => {
               </button>
             );
           })}
-          <button
-            type="button"
-            onClick={() => handleNav('profile')}
-            className={`w-full text-left px-4 py-3 rounded-xl text-base font-semibold transition-colors min-h-[48px] flex items-center justify-between ${
-              mainView === 'profile' ? 'bg-amber-50 text-amber-950' : 'text-slate-800 hover:bg-slate-50'
-            }`}
-          >
-            <span>{lang === 'id' ? 'Profil ABHYUDAYAN' : 'ABHYUDAYAN Profile'}</span>
-            <span className="text-xs font-extrabold text-amber-800">
-              {profile.isVerified ? '✅ Terverifikasi' : '⚠️ +5 ABH'}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              openSuperAppTab('home');
-            }}
-            className="w-full text-center px-4 py-3.5 rounded-xl text-base font-bold bg-sky-700 text-white min-h-[48px]"
-          >
-            {lang === 'id' ? 'Buka Super-App (7 Tab)' : 'Open Super-App (7 Tabs)'}
-          </button>
+
+          {!isLoggedIn ? (
+            <div className="pt-2 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowLoginModal(true);
+                }}
+                className="w-full text-center px-4 py-3 rounded-xl text-base font-bold text-slate-900 bg-white border border-slate-300 min-h-[48px]"
+              >
+                {lang === 'id' ? 'Masuk / Login' : 'Sign In'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowJoinModal(true);
+                }}
+                className="w-full text-center px-4 py-3.5 rounded-xl text-base font-extrabold bg-[#FFD700] text-slate-950 min-h-[48px]"
+              >
+                {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+              </button>
+            </div>
+          ) : (
+            <div className="pt-2 space-y-1.5 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => handleNav('profile')}
+                className="w-full text-left px-4 py-3 rounded-xl text-base font-semibold text-slate-800 hover:bg-slate-50 min-h-[48px] flex items-center justify-between"
+              >
+                <span>{lang === 'id' ? 'Lihat Profil Saya' : 'View My Profile'}</span>
+                <span className="font-mono-tabular text-xs font-bold text-amber-800">
+                  {balanceAbh} ABH
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openSuperAppTab('wallet');
+                }}
+                className="w-full text-left px-4 py-3 rounded-xl text-base font-semibold text-slate-800 hover:bg-slate-50 min-h-[48px]"
+              >
+                {lang === 'id' ? 'Wallet Saya' : 'My Wallet'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowLoginModal(true);
+                }}
+                className="w-full text-left px-4 py-3 rounded-xl text-base font-semibold text-slate-800 hover:bg-slate-50 min-h-[48px]"
+              >
+                {lang === 'id' ? 'Ganti Akun / Masuk Akun Lain' : 'Switch Account'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setShowLogoutModal(true);
+                }}
+                className="w-full text-left px-4 py-3 rounded-xl text-base font-bold text-red-700 hover:bg-red-50 min-h-[48px]"
+              >
+                {lang === 'id' ? 'Keluar / Logout' : 'Log Out'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Camera, CheckCircle2, QrCode, X } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
+import { PinConfirmModal } from './PinConfirmModal';
 
 interface QrPaymentModalProps {
   isOpen: boolean;
@@ -17,10 +18,11 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
   const [mode, setMode] = useState<'show' | 'scan'>(initialMode);
   const [scanning, setScanning] = useState(false);
   const [paidSuccess, setPaidSuccess] = useState(false);
+  const [qrPinOpen, setQrPinOpen] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleScanFarmerQr = () => {
+  const executeScanFarmerQr = () => {
     if (scanning) return;
     setScanning(true);
     setPaidSuccess(false);
@@ -28,7 +30,12 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
       const ok = payFarmerViaQr();
       setScanning(false);
       if (ok) setPaidSuccess(true);
-    }, 1200);
+    }, 900);
+  };
+
+  const handleScanFarmerQr = () => {
+    if (scanning) return;
+    setQrPinOpen(true);
   };
 
   return (
@@ -181,6 +188,17 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
           </div>
         )}
       </div>
+
+      <PinConfirmModal
+        isOpen={qrPinOpen}
+        actionSummary={
+          lang === 'id'
+            ? 'Bayar QR Petani: 2 ABH ke Kelompok Tani Subak Nusantara (Fee 0)'
+            : 'QR Farmer Pay: 2 ABH to Kelompok Tani Subak Nusantara (0 Fee)'
+        }
+        onClose={() => setQrPinOpen(false)}
+        onConfirmSuccess={executeScanFarmerQr}
+      />
     </div>
   );
 };

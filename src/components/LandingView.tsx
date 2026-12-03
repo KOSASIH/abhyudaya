@@ -8,7 +8,6 @@ import {
   Sprout,
   Trophy,
   UserCheck,
-  X,
 } from 'lucide-react';
 import { useAbhyudaya } from '../context/AbhyudayaContext';
 import {
@@ -23,14 +22,14 @@ export const LandingView: React.FC = () => {
     setLang,
     setMainView,
     openSuperAppTab,
-    joinAsAbhyudayan,
+    isLoggedIn,
+    setShowJoinModal,
+    setShowLoginModal,
     transactions,
     balanceAbh,
     invitedFromRef,
   } = useAbhyudaya();
 
-  const [showJoinModal, setShowJoinModal] = useState(false);
-  const [nameInput, setNameInput] = useState('');
   const [selectedLayerLevel, setSelectedLayerLevel] = useState<number>(8);
   const [heroImgErr, setHeroImgErr] = useState(false);
   const [farmerImgErr, setFarmerImgErr] = useState(false);
@@ -38,12 +37,6 @@ export const LandingView: React.FC = () => {
   const latestThree = transactions.slice(0, 3);
   const selectedLayer =
     INTELLIGENCE_LAYERS.find((l) => l.level === selectedLayerLevel) ?? INTELLIGENCE_LAYERS[7];
-
-  const handleJoinSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setShowJoinModal(false);
-    joinAsAbhyudayan(nameInput);
-  };
 
   return (
     <div className="bg-[#FDFCF9] text-slate-900">
@@ -124,25 +117,46 @@ export const LandingView: React.FC = () => {
               : 'World’s First Web4. 1 ABH = 1 Kg Rice + 1 L Water + 1 kWh Electricity.'}
           </p>
 
-          {/* SINGLE PRIMARY CTA + Small SCAN Link Below */}
+          {/* SINGLE PRIMARY CTA + Masuk / Login & SCAN Links Below */}
           <div className="pt-3 flex flex-col items-center gap-3.5">
-            <button
-              type="button"
-              onClick={() => setShowJoinModal(true)}
-              className="w-full sm:w-auto px-7 sm:px-9 py-4 sm:py-4.5 text-base sm:text-lg font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-2xl shadow-lg transition-transform active:scale-[0.99] cursor-pointer min-h-[54px]"
-            >
-              {lang === 'id'
-                ? 'Coba Gratis, Dapet 100 ABH - Jadi ABHYUDAYAN'
-                : 'Try Free, Get 100 ABH - Become ABHYUDAYAN'}
-            </button>
+            {isLoggedIn ? (
+              <button
+                type="button"
+                onClick={() => openSuperAppTab('home')}
+                className="w-full sm:w-auto px-7 sm:px-9 py-4 sm:py-4.5 text-base sm:text-lg font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-2xl shadow-lg transition-transform active:scale-[0.99] cursor-pointer min-h-[54px]"
+              >
+                {lang === 'id' ? 'Masuk Dashboard Super-App' : 'Enter Super-App Dashboard'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowJoinModal(true)}
+                className="w-full sm:w-auto px-7 sm:px-9 py-4 sm:py-4.5 text-base sm:text-lg font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-2xl shadow-lg transition-transform active:scale-[0.99] cursor-pointer min-h-[54px]"
+              >
+                {lang === 'id'
+                  ? 'Coba Gratis, Dapet 100 ABH - Jadi ABHYUDAYAN'
+                  : 'Try Free, Get 100 ABH - Become ABHYUDAYAN'}
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => openSuperAppTab('scan')}
-              className="text-sm sm:text-base font-semibold text-sky-200 hover:text-white underline underline-offset-4 cursor-pointer py-1"
-            >
-              {lang === 'id' ? 'Lihat Bukti Transaksi Live di SCAN' : 'View Live Transaction Proof on SCAN'}
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-4 text-sm sm:text-base">
+              {!isLoggedIn && (
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(true)}
+                  className="font-bold text-amber-300 hover:text-amber-200 underline underline-offset-4 cursor-pointer py-1"
+                >
+                  {lang === 'id' ? 'Sudah punya akun? Masuk / Login' : 'Already registered? Sign In'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => openSuperAppTab('scan')}
+                className="font-semibold text-sky-200 hover:text-white underline underline-offset-4 cursor-pointer py-1"
+              >
+                {lang === 'id' ? 'Lihat Bukti Transaksi Live di SCAN' : 'View Live Transaction Proof on SCAN'}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -393,60 +407,6 @@ export const LandingView: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* TAHAP 1 - GABUNG CEPAT MODAL */}
-      {showJoinModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white border border-amber-300 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold text-amber-800">TAHAP 1 · GABUNG CEPAT</p>
-                <h3 className="font-display text-xl font-extrabold text-slate-900 mt-0.5">
-                  {lang === 'id' ? 'Gabung Jadi ABHYUDAYAN' : 'Join as ABHYUDAYAN'}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowJoinModal(false)}
-                aria-label="Tutup"
-                className="p-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {lang === 'id'
-                ? 'Langsung masuk ke dashboard dengan saldo 101 ABH & Digital Soul DS-ABHYUDAYAN-001. Setelah masuk, kamu bisa melengkapi profil untuk bonus +5 ABH.'
-                : 'Enter the dashboard immediately with 101 ABH and DS-ABHYUDAYAN-001. Then optionally complete your profile for a +5 ABH bonus.'}
-            </p>
-
-            <form onSubmit={handleJoinSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
-                  {lang === 'id'
-                    ? 'Nama Panggilan ABHYUDAYAN (Opsional)'
-                    : 'Your ABHYUDAYAN Nickname (Optional)'}
-                </label>
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Contoh: ABHYUDAYAN #001"
-                  className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
-              >
-                {lang === 'id' ? 'Masuk & Klaim Akses ABHYUDAYAN' : 'Enter & Activate ABHYUDAYAN'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

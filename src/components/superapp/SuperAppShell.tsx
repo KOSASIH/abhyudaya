@@ -32,6 +32,10 @@ export const SuperAppShell: React.FC = () => {
     digitalSoulId,
     citizenName,
     profile,
+    isLoggedIn,
+    isPendingSignup,
+    setShowLoginModal,
+    setShowJoinModal,
     setShowCompleteProfileModal,
     balanceAbh,
     streakDays,
@@ -89,31 +93,50 @@ export const SuperAppShell: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (!profile.isVerified) {
-                  setShowCompleteProfileModal(true);
-                } else {
-                  setMainView('profile');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${
-                profile.isVerified
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                  : 'bg-[#FFD700]/40 text-amber-950 border border-amber-400 hover:bg-[#FFD700]/60'
-              }`}
-            >
-              <UserCircle2 className="w-3.5 h-3.5" />
-              <span>
-                {profile.isVerified
-                  ? '✅ Terverifikasi'
-                  : lang === 'id'
-                  ? 'Lengkapi Profil (+5 ABH)'
-                  : 'Verify Profile (+5 ABH)'}
-              </span>
-            </button>
+            {!isLoggedIn && !isPendingSignup ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowLoginModal(true)}
+                  className="px-3 py-1.5 text-xs font-bold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                >
+                  {lang === 'id' ? 'Masuk / Login' : 'Sign In'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowJoinModal(true)}
+                  className="px-3 py-1.5 text-xs font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-lg cursor-pointer"
+                >
+                  {lang === 'id' ? 'Jadi ABHYUDAYAN - Gratis' : 'Become ABHYUDAYAN - Free'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!profile.isVerified) {
+                    setShowCompleteProfileModal(true);
+                  } else {
+                    setMainView('profile');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${
+                  profile.isVerified
+                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                    : 'bg-[#FFD700]/40 text-amber-950 border border-amber-400 hover:bg-[#FFD700]/60'
+                }`}
+              >
+                <UserCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  {profile.isVerified
+                    ? '✅ Terverifikasi'
+                    : lang === 'id'
+                    ? 'Lengkapi Profil (+5 ABH)'
+                    : 'Verify Profile (+5 ABH)'}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"
