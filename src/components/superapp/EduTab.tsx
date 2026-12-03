@@ -1,13 +1,28 @@
 import React, { useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Coins, Sparkles } from 'lucide-react';
+import {
+  AlertCircle,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Coins,
+  GraduationCap,
+  Loader2,
+  Sparkles,
+} from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
+import { askEduTutorWithAoi } from '../../services/aoiClient';
 
 export const EduTab: React.FC = () => {
   const { lang, citizenName, eduCourses, earnedCertificates, completeEduQuiz } = useAbhyudaya();
   const [activeCourseId, setActiveCourseId] = useState<string>(eduCourses[0].id);
-  // Map of courseId -> { questionIdx: chosenOptionIdx }
   const [answersByCourse, setAnswersByCourse] = useState<Record<string, Record<number, number>>>({});
   const [lastSubmittedResult, setLastSubmittedResult] = useState<Record<string, number>>({});
+
+  // AI Tutor state
+  const [tutorQuestion, setTutorQuestion] = useState('');
+  const [tutorAnswer, setTutorAnswer] = useState<string | null>(null);
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorError, setTutorError] = useState<string | null>(null);
 
   const activeCourse = eduCourses.find((c) => c.id === activeCourseId) ?? eduCourses[0];
   const isEarned = earnedCertificates.includes(activeCourse.id);
@@ -35,6 +50,27 @@ export const EduTab: React.FC = () => {
     completeEduQuiz(activeCourse, score);
   };
 
+  const handleAskTutor = async (qOverride?: string) => {
+    const q = (qOverride ?? tutorQuestion).trim();
+    if (!q || tutorLoading) return;
+    if (qOverride) setTutorQuestion(qOverride);
+    setTutorLoading(true);
+    setTutorError(null);
+    try {
+      const { explanation } = await askEduTutorWithAoi({
+        courseTitle: lang === 'id' ? activeCourse.titleId : activeCourse.titleEn,
+        lessonSummary: lang === 'id' ? activeCourse.summaryId : activeCourse.summaryEn,
+        question: q,
+        lang,
+      });
+      setTutorAnswer(explanation);
+    } catch (err) {
+      setTutorError(err instanceof Error ? err.message : 'Gagal menghubungi Tutor AI.');
+    } finally {
+      setTutorLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -46,8 +82,8 @@ export const EduTab: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 mt-1">
             {lang === 'id'
-              ? 'Baca materi gratis, selesaikan kuis 3 soal (minimal 2 benar), lalu raih +2 ABH dan Sertifikat ABHYUDAYAN.'
-              : 'Read free lessons, pass the 3-question quiz (at least 2 correct), and earn +2 ABH plus an ABHYUDAYAN Certificate.'}
+              ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat ABHYUDAYAN.'
+              : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus an ABHYUDAYAN Certificate.'}
           </p>
         </div>
         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 shrink-0">
@@ -91,7 +127,11 @@ export const EduTab: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setActiveCourseId(course.id)}
+                onClick={() => {
+                  setActiveCourseId(course.id);
+                  setTutorAnswer(null);
+                  setTutorError(null);
+                }}
                 className={`w-full py-3 px-4 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer min-h-[44px] ${
                   active
                     ? 'bg-sky-700 text-white'
@@ -111,7 +151,7 @@ export const EduTab: React.FC = () => {
         })}
       </div>
 
-      {/* Active Class Workspace + 3-Question Quiz */}
+      {/* Active Class Workspace + AI Tutor + 3-Question Quiz */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-6">
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
@@ -132,6 +172,73 @@ export const EduTab: React.FC = () => {
           <p className="text-sm text-slate-800 leading-relaxed">
             {lang === 'id' ? activeCourse.summaryId : activeCourse.summaryEn}
           </p>
+        </div>
+
+        {/* Interactive AI Tutor */}
+        <div className="bg-sky-50/60 border border-sky-200 rounded-xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900">
+              <GraduationCap className="w-4 h-4 text-sky-700" />
+              <span>{lang === 'id' ? 'Tutor AI Sekolah Dunia (Gratis 24 Jam)' : 'AI Personal Tutor (24/7 Free)'}</span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              lang === 'id' ? 'Jelaskan materi ini dengan contoh kehidupan petani' : 'Explain this with a farmer real-life example',
+              lang === 'id' ? 'Apa inti paling penting agar saya lulus kuis?' : 'What is the key takeaway for the quiz?',
+            ].map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => handleAskTutor(q)}
+                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-white hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer text-left"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAskTutor();
+            }}
+            className="flex flex-col sm:flex-row gap-2"
+          >
+            <input
+              type="text"
+              value={tutorQuestion}
+              onChange={(e) => setTutorQuestion(e.target.value)}
+              placeholder={
+                lang === 'id'
+                  ? 'Tanya bagian materi yang ingin dijelaskan lebih detail...'
+                  : 'Ask anything about this lesson...'
+              }
+              className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+            />
+            <button
+              type="submit"
+              disabled={tutorLoading}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 rounded-xl cursor-pointer shrink-0"
+            >
+              {tutorLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              <span>{lang === 'id' ? 'Tanya Tutor AI' : 'Ask Tutor AI'}</span>
+            </button>
+          </form>
+
+          {tutorError && (
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{tutorError}</span>
+            </div>
+          )}
+
+          {tutorAnswer && (
+            <div className="bg-white border border-sky-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+              {tutorAnswer}
+            </div>
+          )}
         </div>
 
         {/* 3-Question Quiz */}

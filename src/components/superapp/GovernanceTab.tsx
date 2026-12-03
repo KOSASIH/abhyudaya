@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
-import { CheckCircle2, PlusCircle, Vote } from 'lucide-react';
+import {
+  AlertCircle,
+  BrainCircuit,
+  CheckCircle2,
+  Loader2,
+  PlusCircle,
+  Vote,
+} from 'lucide-react';
 import { useAbhyudaya } from '../../context/AbhyudayaContext';
+import {
+  analyzePolicyImpactWithAoi,
+  PolicyImpactResponse,
+} from '../../services/aoiClient';
+import { GovernanceProposal } from '../../types/abhyudaya';
 
 export const GovernanceTab: React.FC = () => {
   const {
@@ -17,6 +29,10 @@ export const GovernanceTab: React.FC = () => {
   const [budget, setBudget] = useState('5000000');
   const [description, setDescription] = useState('');
 
+  const [impactByProp, setImpactByProp] = useState<Record<string, PolicyImpactResponse>>({});
+  const [loadingPropId, setLoadingPropId] = useState<string | null>(null);
+  const [errorByProp, setErrorByProp] = useState<Record<string, string>>({});
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) return;
@@ -26,6 +42,88 @@ export const GovernanceTab: React.FC = () => {
     setBudget('5000000');
     setDescription('');
     setShowCreate(false);
+  };
+
+  const handleAnalyzePolicy = async (prop: GovernanceProposal) => {
+    if (loadingPropId === prop.id) return;
+    setLoadingPropId(prop.id);
+    setErrorByProp((prev) => {
+      const copy = { ...prev };
+      delete copy[prop.id];
+      return copy;
+    });
+    try {
+      const res = await analyzePolicyImpactWithAoi({
+        title: lang === 'id' ? prop.titleId : prop.titleEn,
+        description: lang === 'id' ? prop.descriptionId : prop.descriptionEn,
+        region: prop.region,
+        budgetAbh: prop.budgetAbh,
+        options: prop.options?.map((o) => (lang === 'id' ? o.labelId : o.labelEn)),
+        lang,
+      });
+      setImpactByProp((prev) => ({ ...prev, [prop.id]: res }));
+    } catch (err) {
+      setErrorByProp((prev) => ({
+        ...prev,
+        [prop.id]: err instanceof Error ? err.message : 'Gagal menjalankan simulasi dampak AI.',
+      }));
+    } finally {
+      setLoadingPropId(null);
+    }
+  };
+
+  const renderImpactSection = (prop: GovernanceProposal) => {
+    const impact = impactByProp[prop.id];
+    const isLoading = loadingPropId === prop.id;
+    const err = errorByProp[prop.id];
+
+    return (
+      <div className="pt-2 space-y-2.5">
+        <button
+          type="button"
+          disabled={isLoading}
+          onClick={() => handleAnalyzePolicy(prop)}
+          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl cursor-pointer"
+        >
+          {isLoading ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <BrainCircuit className="w-3.5 h-3.5" />
+          )}
+          <span>
+            {isLoading
+              ? lang === 'id'
+                ? 'Menjalankan Simulasi Lapis 6 SI...'
+                : 'Simulating Layer 6 SI...'
+              : lang === 'id'
+              ? 'Analisis Dampak AI (Lapis 6 SI)'
+              : 'AI Impact Analysis (Layer 6 SI)'}
+          </span>
+        </button>
+
+        {err && (
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{err}</span>
+          </div>
+        )}
+
+        {impact && (
+          <div className="bg-amber-50/70 border border-amber-300 rounded-xl p-4 space-y-1.5 text-xs sm:text-sm">
+            <div className="flex items-center justify-between font-extrabold text-amber-950">
+              <span>Lapis 6 Autonomous SI · Proyeksi Dampak</span>
+              <span className="font-mono-tabular text-emerald-800">{impact.prosperityScore}</span>
+            </div>
+            <p className="text-slate-800 leading-relaxed">{impact.summary}</p>
+            <p className="text-emerald-900 leading-relaxed">
+              <strong>{lang === 'id' ? 'Dampak Warga/Petani:' : 'Farmer/Citizen Impact:'}</strong>{' '}
+              {impact.farmerImpact}
+            </p>
+            <p className="text-sky-900 font-semibold">{impact.recommendation}</p>
+          </div>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -39,8 +137,8 @@ export const GovernanceTab: React.FC = () => {
           </h2>
           <p className="text-xs sm:text-sm text-slate-600">
             {lang === 'id'
-              ? 'Semua suara ABHYUDAYAN tercatat di SCAN dan langsung dieksekusi secara transparan tanpa manipulasi.'
-              : 'Every ABHYUDAYAN vote is recorded on SCAN and executed transparently without manipulation.'}
+              ? 'Semua suara ABHYUDAYAN tercatat di SCAN dan dilengkapi Analisis Dampak Lapis 6 SI sebelum memilih.'
+              : 'Every ABHYUDAYAN vote is recorded on SCAN with Layer 6 SI Policy Impact analysis before voting.'}
           </p>
         </div>
 
@@ -136,6 +234,8 @@ export const GovernanceTab: React.FC = () => {
                   </p>
                 </div>
 
+                {renderImpactSection(prop)}
+
                 <div className="space-y-3">
                   {prop.options.map((opt) => {
                     const pct = totalVotes > 0 ? ((opt.votes / totalVotes) * 100).toFixed(1) : '0.0';
@@ -201,6 +301,9 @@ export const GovernanceTab: React.FC = () => {
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 {lang === 'id' ? prop.descriptionId : prop.descriptionEn}
               </p>
+
+              {renderImpactSection(prop)}
+
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-mono-tabular">
                   <span className="font-semibold text-emerald-800">
@@ -219,8 +322,8 @@ export const GovernanceTab: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'id'
-                      ? 'Suara Anda terkunci di ABHYUDAYA SCAN (1 Manusia = 1 Suara).'
-                      : 'Your vote is locked on ABHYUDAYA SCAN (1 Human = 1 Vote).'}
+                      ? 'Suara Anda terkunci di ABHYUDAYA SCAN (1 ABHYUDAYAN = 1 Suara).'
+                      : 'Your vote is locked on ABHYUDAYA SCAN (1 ABHYUDAYAN = 1 Vote).'}
                   </span>
                 </div>
               ) : (

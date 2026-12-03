@@ -340,6 +340,193 @@ Aturan wajib:
     }
   });
 
+  // 6. Multimodal Vision AI — Crop, Grain & Leaf Quality Scanner (Toko Petani)
+  app.post('/api/aoi/vision-crop', express.json({ limit: '4mb' }), async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk analisa foto panen Vision AI.',
+      });
+    }
+
+    const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    const mimeType = typeof req.body?.mimeType === 'string' ? req.body.mimeType.trim() : '';
+    const imageBase64 =
+      typeof req.body?.imageBase64 === 'string' ? req.body.imageBase64.trim() : '';
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 300) : '';
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!ALLOWED_MIMES.has(mimeType)) {
+      return res.status(400).json({
+        error: 'Format gambar harus JPG, PNG, atau WEBP.',
+      });
+    }
+    if (!imageBase64 || imageBase64.length > 4_000_000 || !/^[A-Za-z0-9+/=]+$/.test(imageBase64)) {
+      return res.status(400).json({
+        error: 'Data gambar tidak valid atau melebihi batas ukuran (maks 3 MB).',
+      });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: {
+          parts: [
+            { inlineData: { mimeType, data: imageBase64 } },
+            {
+              text: `Analisa foto hasil panen, tanaman, kopi, beras, atau sayuran ini.${
+                note ? ` Catatan petani/pembeli: "${note}".` : ''
+              }`,
+            },
+          ],
+        },
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Vision AI Agronomi ABHYUDAYA (Lapis 2 SI + Lapis 3 HI). Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          }. Identifikasi komoditas/tanaman pada foto, nilai kesegaran atau indikasi hama/kelembapan secara jujur berdasarkan gambar, dan beri saran perawatan atau nilai wajar ABH (1 ABH = 1 Kg Beras).`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              subject: {
+                type: Type.STRING,
+                description: 'Objek/tanaman/hasil panen yang terlihat pada foto.',
+              },
+              qualityGrade: {
+                type: Type.STRING,
+                description: 'Misal: Grade A · Segar Prima, Grade B · Baik, atau Perlu Perhatian.',
+              },
+              healthFindings: {
+                type: Type.STRING,
+                description: 'Observasi visual kondisi daun, biji, warna, atau kesegaran.',
+              },
+              recommendedAction: {
+                type: Type.STRING,
+                description: 'Saran praktis penyimpanan, pemupukan organik, atau pemasaran di Toko Petani.',
+              },
+            },
+            required: ['subject', 'qualityGrade', 'healthFindings', 'recommendedAction'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 7. ABHYUDAYA EDU — AI Personal Tutor (Lapis 1 + Lapis 5 Autonomous AI)
+  app.post('/api/aoi/edu-tutor', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk menggunakan Tutor AI Sekolah Dunia.',
+      });
+    }
+
+    const courseTitle =
+      typeof req.body?.courseTitle === 'string' ? req.body.courseTitle.trim().slice(0, 150) : '';
+    const lessonSummary =
+      typeof req.body?.lessonSummary === 'string' ? req.body.lessonSummary.trim().slice(0, 600) : '';
+    const question =
+      typeof req.body?.question === 'string' ? req.body.question.trim().slice(0, 500) : '';
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!question) {
+      return res.status(400).json({ error: 'Pertanyaan untuk Tutor AI belum diisi.' });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Kelas: ${courseTitle}\nRingkasan Materi: ${lessonSummary}\nPertanyaan Murid ABHYUDAYAN: "${question}"`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Tutor AI Sekolah Dunia Gratis ABHYUDAYA EDU. Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia yang sangat ramah, mudah dimengerti anak SMP maupun petani' : 'clear, friendly English'
+          }. Jelaskan konsep dengan contoh nyata sehari-hari (maksimal 4 kalimat).`,
+        },
+      });
+
+      return res.json({ explanation: (response.text ?? '').trim() });
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
+  // 8. ABHYUDAYA VOTE — Lapis 6 Autonomous SI Policy Impact Analyzer
+  app.post('/api/aoi/policy-impact', async (req, res) => {
+    const ai = createAiClient();
+    if (!ai) {
+      return res.status(503).json({
+        error:
+          'GEMINI_API_KEY belum aktif di Settings > Secrets. Aktifkan untuk Analisis Dampak Kebijakan Lapis 6 SI.',
+      });
+    }
+
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim().slice(0, 200) : '';
+    const description =
+      typeof req.body?.description === 'string' ? req.body.description.trim().slice(0, 500) : '';
+    const region = typeof req.body?.region === 'string' ? req.body.region.trim().slice(0, 100) : 'Global';
+    const budgetAbh = Number(req.body?.budgetAbh) || 1000;
+    const options = Array.isArray(req.body?.options)
+      ? req.body.options.slice(0, 5).map((o: unknown) => String(o).slice(0, 80))
+      : [];
+    const lang = req.body?.lang === 'en' ? 'en' : 'id';
+
+    if (!title) {
+      return res.status(400).json({ error: 'Judul proposal tidak valid.' });
+    }
+
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL_ID,
+        contents: `Analisa dampak kebijakan voting berikut:\nJudul: ${title}\nWilayah: ${region}\nAnggaran: ${budgetAbh} ABH\nDeskripsi: ${description}${
+          options.length ? `\nOpsi Voting: ${options.join(' | ')}` : ''
+        }`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction: `Anda adalah Lapis 6 Autonomous SI (Policy Impact Simulator ABHYUDAYA). Jawab dalam bahasa ${
+            lang === 'id' ? 'Indonesia' : 'Inggris'
+          }. Berikan simulasi objektif manfaat jangka pendek dan jangka panjang bagi warga & petani sebelum mereka memilih (1 ABHYUDAYAN = 1 Suara).`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: {
+                type: Type.STRING,
+                description: 'Ringkasan analisis trade-off dan dampak utama dalam 2 kalimat.',
+              },
+              farmerImpact: {
+                type: Type.STRING,
+                description: 'Dampak spesifik pada ketahanan pangan, petani, atau ekonomi warga.',
+              },
+              prosperityScore: {
+                type: Type.STRING,
+                description: 'Skor estimasi dampak kesejahteraan misal 94/100.',
+              },
+              recommendation: {
+                type: Type.STRING,
+                description: 'Panduan singkat bagi pemilih untuk menimbang pilihan.',
+              },
+            },
+            required: ['summary', 'farmerImpact', 'prosperityScore', 'recommendation'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      return res.json(parsed);
+    } catch (err) {
+      return handleAiError(res, err);
+    }
+  });
+
   // Mount Vite Dev Middleware OR serve built dist SPA
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {

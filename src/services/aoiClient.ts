@@ -16,6 +16,20 @@ export interface HealthAiResponse {
   accuracyPct: string;
 }
 
+export interface VisionCropResponse {
+  subject: string;
+  qualityGrade: string;
+  healthFindings: string;
+  recommendedAction: string;
+}
+
+export interface PolicyImpactResponse {
+  summary: string;
+  farmerImpact: string;
+  prosperityScore: string;
+  recommendation: string;
+}
+
 async function postJson<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: 'POST',
@@ -74,4 +88,33 @@ export async function auditScanWithAoi(params: {
   lang: Language;
 }): Promise<{ auditReport: string }> {
   return postJson('/api/aoi/scan-audit', params);
+}
+
+export async function analyzeCropPhotoWithAoi(params: {
+  imageBase64: string;
+  mimeType: string;
+  note?: string;
+  lang: Language;
+}): Promise<VisionCropResponse> {
+  return postJson('/api/aoi/vision-crop', params);
+}
+
+export async function askEduTutorWithAoi(params: {
+  courseTitle: string;
+  lessonSummary: string;
+  question: string;
+  lang: Language;
+}): Promise<{ explanation: string }> {
+  return postJson('/api/aoi/edu-tutor', params);
+}
+
+export async function analyzePolicyImpactWithAoi(params: {
+  title: string;
+  description: string;
+  region: string;
+  budgetAbh: number;
+  options?: string[];
+  lang: Language;
+}): Promise<PolicyImpactResponse> {
+  return postJson('/api/aoi/policy-impact', params);
 }
