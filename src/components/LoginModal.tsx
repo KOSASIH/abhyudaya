@@ -162,17 +162,17 @@ export const LoginModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#050A12]/80 backdrop-blur-md flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="abhyudaya-login-title"
     >
-      <div className="bg-white border-2 border-amber-300 rounded-2xl max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div className="bg-white dark:bg-[#070E1C]/95 dark:backdrop-blur-xl border-2 border-amber-300 dark:border-[#FFD700]/60 rounded-[20px] max-w-md w-full p-6 sm:p-7 space-y-5 shadow-2xl dark:shadow-[0_0_45px_rgba(0,229,255,0.22)] max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <AbhyudayaLogo className="w-10 h-10 shrink-0" />
             <div>
-              <p className="text-xs font-extrabold text-amber-800">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-[#00E5FF]">
                 {mode === 'login'
                   ? 'AKSES AKUN KSATRIA'
                   : mode === 'first-pin'
@@ -181,7 +181,7 @@ export const LoginModal: React.FC = () => {
               </p>
               <h2
                 id="abhyudaya-login-title"
-                className="font-display text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5"
+                className="font-display text-lg sm:text-xl font-extrabold text-gold-gradient mt-0.5"
               >
                 {mode === 'login'
                   ? lang === 'id'
@@ -202,13 +202,13 @@ export const LoginModal: React.FC = () => {
             type="button"
             onClick={() => setShowLoginModal(false)}
             aria-label="Tutup"
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100 cursor-pointer shrink-0"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-[#94A3B8] leading-relaxed">
           {mode === 'login'
             ? lang === 'id'
               ? 'Masukkan Email / No WhatsApp & PIN kamu untuk kembali ke Peradaban.'
@@ -223,8 +223,8 @@ export const LoginModal: React.FC = () => {
         </p>
 
         {errorMsg && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-semibold">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-red-50 dark:bg-rose-500/15 border border-red-300 dark:border-rose-400/50 text-red-900 dark:text-rose-200 text-xs sm:text-sm font-semibold">
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -232,7 +232,7 @@ export const LoginModal: React.FC = () => {
         {mode === 'login' && (
           <form onSubmit={handleLoginSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Email / No WhatsApp' : 'Email / WhatsApp No'}
               </label>
               <input
@@ -245,12 +245,12 @@ export const LoginModal: React.FC = () => {
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="Contoh: kosasihg88@gmail.com / 0812xxx / KSATRIA #001"
-                className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 focus:bg-white"
+                className="holo-input w-full px-4 py-3 text-base rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'PIN Transaksi 4 Digit' : '4-Digit PIN'}
               </label>
               <div className="relative">
@@ -264,18 +264,18 @@ export const LoginModal: React.FC = () => {
                     if (errorMsg) setErrorMsg(null);
                   }}
                   placeholder="••••"
-                  className="w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 focus:bg-white pr-12"
+                  className="holo-input w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] rounded-xl pr-12"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin((v) => !v)}
                   aria-label="Lihat atau sembunyikan PIN"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-1.5 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#00E5FF] hover:text-slate-900 dark:hover:text-white p-1.5 cursor-pointer"
                 >
                   {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8] mt-1">
                 {lang === 'id'
                   ? 'Masukkan Email / No WhatsApp & PIN 4 Digit akun KSATRIA kamu.'
                   : 'Enter your registered KSATRIA Email / WhatsApp & 4-digit PIN.'}
@@ -284,20 +284,20 @@ export const LoginModal: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl shadow-sm transition-colors cursor-pointer min-h-[52px]"
+              className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 text-base rounded-xl cursor-pointer min-h-[52px]"
             >
               <LogIn className="w-5 h-5" />
               <span>{lang === 'id' ? 'Masuk ke ABHYUDAYA' : 'Sign In to ABHYUDAYA'}</span>
             </button>
 
-            <div className="pt-2 space-y-2.5 text-center border-t border-slate-100">
+            <div className="pt-2 space-y-2.5 text-center border-t border-slate-100 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   setShowLoginModal(false);
                   setShowJoinModal(true);
                 }}
-                className="block w-full text-xs sm:text-sm font-bold text-emerald-800 hover:underline cursor-pointer py-1"
+                className="block w-full text-xs sm:text-sm font-bold text-emerald-800 dark:text-[#FFD700] hover:underline cursor-pointer py-1"
               >
                 {lang === 'id'
                   ? 'Belum punya akun? Daftar Gratis, Dapet 100 ABH'
@@ -312,7 +312,7 @@ export const LoginModal: React.FC = () => {
                   setNewPin('');
                   setConfirmNewPin('');
                 }}
-                className="block w-full text-xs font-semibold text-sky-800 hover:underline cursor-pointer py-1"
+                className="block w-full text-xs font-semibold text-sky-800 dark:text-[#00E5FF] hover:underline cursor-pointer py-1"
               >
                 {lang === 'id'
                   ? 'Lupa PIN? Reset PIN via Email / WA'
@@ -324,13 +324,13 @@ export const LoginModal: React.FC = () => {
 
         {mode === 'first-pin' && (
           <form onSubmit={handleFirstPinSubmit} className="space-y-4">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2 text-xs font-bold text-emerald-900">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700" />
+            <div className="bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-400/40 rounded-xl p-3 flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
               <span>Akun: {legacyAccountName}</span>
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Buat PIN Baru 4 Digit' : 'Create New 4-Digit PIN'}
               </label>
               <div className="relative">
@@ -346,13 +346,13 @@ export const LoginModal: React.FC = () => {
                     if (errorMsg) setErrorMsg(null);
                   }}
                   placeholder="••••"
-                  className="w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 pr-12"
+                  className="holo-input w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] rounded-xl pr-12"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin((v) => !v)}
                   aria-label="Lihat atau sembunyikan PIN"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-1.5 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#00E5FF] p-1.5 cursor-pointer"
                 >
                   {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -360,7 +360,7 @@ export const LoginModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Konfirmasi PIN 4 Digit' : 'Confirm 4-Digit PIN'}
               </label>
               <input
@@ -374,7 +374,7 @@ export const LoginModal: React.FC = () => {
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="••••"
-                className="w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                className="holo-input w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] rounded-xl"
               />
             </div>
 
@@ -385,13 +385,13 @@ export const LoginModal: React.FC = () => {
                   setMode('login');
                   setErrorMsg(null);
                 }}
-                className="px-4 py-3 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+                className="btn-cyan-holo px-4 py-3 text-sm rounded-xl cursor-pointer min-h-[48px]"
               >
                 {lang === 'id' ? 'Kembali' : 'Back'}
               </button>
               <button
                 type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer min-h-[48px]"
+                className="btn-gold-holo flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base rounded-xl cursor-pointer min-h-[48px]"
               >
                 <Lock className="w-4 h-4" />
                 <span>{lang === 'id' ? 'Simpan PIN & Masuk' : 'Save PIN & Enter'}</span>
@@ -403,7 +403,7 @@ export const LoginModal: React.FC = () => {
         {mode === 'reset-pin' && (
           <form onSubmit={handleResetPinSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Email / No WhatsApp Terdaftar' : 'Registered Email / WhatsApp'}
               </label>
               <input
@@ -416,12 +416,12 @@ export const LoginModal: React.FC = () => {
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="Contoh: raka@abhyudaya.id / 0812xxx"
-                className="w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                className="holo-input w-full px-4 py-3 text-base rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'PIN Baru 4 Digit' : 'New 4-Digit PIN'}
               </label>
               <div className="relative">
@@ -436,13 +436,13 @@ export const LoginModal: React.FC = () => {
                     if (errorMsg) setErrorMsg(null);
                   }}
                   placeholder="••••"
-                  className="w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 pr-12"
+                  className="holo-input w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] rounded-xl pr-12"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin((v) => !v)}
                   aria-label="Lihat atau sembunyikan PIN"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-1.5 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#00E5FF] p-1.5 cursor-pointer"
                 >
                   {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -450,7 +450,7 @@ export const LoginModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5">
+              <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Konfirmasi PIN Baru 4 Digit' : 'Confirm New 4-Digit PIN'}
               </label>
               <input
@@ -464,7 +464,7 @@ export const LoginModal: React.FC = () => {
                   if (errorMsg) setErrorMsg(null);
                 }}
                 placeholder="••••"
-                className="w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                className="holo-input w-full px-4 py-3 text-lg font-mono-tabular tracking-[0.45em] rounded-xl"
               />
             </div>
 
@@ -475,13 +475,13 @@ export const LoginModal: React.FC = () => {
                   setMode('login');
                   setErrorMsg(null);
                 }}
-                className="px-4 py-3 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+                className="btn-cyan-holo px-4 py-3 text-sm rounded-xl cursor-pointer min-h-[48px]"
               >
                 {lang === 'id' ? 'Batal' : 'Cancel'}
               </button>
               <button
                 type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer min-h-[48px]"
+                className="btn-gold-holo flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 text-sm sm:text-base rounded-xl cursor-pointer min-h-[48px]"
               >
                 <KeyRound className="w-4 h-4" />
                 <span>{lang === 'id' ? 'Simpan PIN Baru' : 'Save New PIN'}</span>

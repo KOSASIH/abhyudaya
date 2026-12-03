@@ -39,12 +39,14 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white border border-amber-300 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+    <div className="fixed inset-0 z-50 bg-[#050A12]/80 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#070E1C]/95 dark:backdrop-blur-xl border-2 border-amber-300 dark:border-[#FFD700]/60 rounded-[20px] max-w-md w-full p-6 space-y-5 shadow-2xl dark:shadow-[0_0_45px_rgba(0,229,255,0.22)]">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-3">
           <div>
-            <p className="text-xs font-bold text-amber-800">ABHYUDAYA QR PAY · FEE 0</p>
-            <h3 className="font-display text-xl font-extrabold text-slate-900">
+            <p className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-[#00E5FF]">
+              ABHYUDAYA QR PAY · FEE 0
+            </p>
+            <h3 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
               {mode === 'show'
                 ? lang === 'id'
                   ? 'QR Code KSATRIA'
@@ -58,22 +60,24 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup modal QR"
-            className="p-1.5 text-slate-500 hover:text-slate-900 cursor-pointer"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-white/5 rounded-xl border border-transparent dark:border-white/10">
           <button
             type="button"
             onClick={() => {
               setMode('show');
               setPaidSuccess(false);
             }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer ${
-              mode === 'show' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              mode === 'show'
+                ? 'bg-white dark:bg-[#FFD700]/20 text-slate-900 dark:text-[#FFD700] shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             {lang === 'id' ? 'QR Saya' : 'My QR'}
@@ -84,8 +88,10 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
               setMode('scan');
               setPaidSuccess(false);
             }}
-            className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer ${
-              mode === 'scan' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+            className={`py-2 px-3 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
+              mode === 'scan'
+                ? 'bg-white dark:bg-[#00E5FF]/20 text-slate-900 dark:text-[#00E5FF] shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             {lang === 'id' ? 'Scan QR Petani' : 'Scan Farmer QR'}
@@ -94,18 +100,15 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
 
         {mode === 'show' ? (
           <div className="text-center space-y-4">
-            <div className="inline-block p-4 bg-white border-2 border-slate-900 rounded-2xl">
-              {/* Crisp deterministic SVG QR matrix for KSATRIA #001 */}
-              <svg viewBox="0 0 120 120" className="w-44 h-44 mx-auto" aria-label="QR Code KSATRIA #001">
+            <div className="inline-block p-4 bg-white border-2 border-slate-900 dark:border-[#FFD700] rounded-2xl shadow-lg dark:shadow-[0_0_24px_rgba(255,215,0,0.3)]">
+              <svg viewBox="0 0 120 120" className="w-44 h-44 mx-auto" aria-label="QR Code KSATRIA">
                 <rect width="120" height="120" fill="#FFFFFF" />
-                {/* 3 finder squares */}
                 <rect x="8" y="8" width="28" height="28" fill="none" stroke="#0F172A" strokeWidth="5" />
                 <rect x="16" y="16" width="12" height="12" fill="#0F172A" />
                 <rect x="84" y="8" width="28" height="28" fill="none" stroke="#0F172A" strokeWidth="5" />
                 <rect x="92" y="16" width="12" height="12" fill="#0F172A" />
                 <rect x="8" y="84" width="28" height="28" fill="none" stroke="#0F172A" strokeWidth="5" />
                 <rect x="16" y="92" width="12" height="12" fill="#0F172A" />
-                {/* Data modules */}
                 <rect x="44" y="12" width="8" height="8" fill="#0F172A" />
                 <rect x="56" y="12" width="8" height="8" fill="#0284C7" />
                 <rect x="68" y="20" width="8" height="8" fill="#0F172A" />
@@ -124,16 +127,20 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
               </svg>
             </div>
             <div>
-              <p className="font-display text-lg font-extrabold text-slate-900">{citizenName}</p>
-              <p className="font-mono-tabular text-xs text-slate-500">{digitalSoulId}</p>
-              <p className="font-mono-tabular text-sm font-bold text-amber-800 mt-1">
+              <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                {citizenName}
+              </p>
+              <p className="font-mono-tabular text-xs text-slate-500 dark:text-[#00E5FF]">
+                {digitalSoulId}
+              </p>
+              <p className="font-mono-tabular text-sm font-bold text-amber-800 dark:text-[#FFD700] mt-1">
                 {lang === 'id' ? 'Saldo Tersedia:' : 'Available:'} {balanceAbh} ABH
               </p>
             </div>
             <button
               type="button"
               onClick={() => setMode('scan')}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer"
+              className="btn-cyan-holo w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm rounded-xl cursor-pointer"
             >
               <Camera className="w-4 h-4" />
               <span>{lang === 'id' ? 'Beralih ke Scan QR Petani' : 'Switch to Scan Farmer QR'}</span>
@@ -141,7 +148,7 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-slate-950 text-white p-6 text-center space-y-3 border-2 border-sky-500">
+            <div className="rounded-2xl bg-slate-950 text-white p-6 text-center space-y-3 border-2 border-[#00E5FF] shadow-[0_0_24px_rgba(0,229,255,0.2)]">
               <QrCode className="w-12 h-12 text-[#FFD700] mx-auto" />
               <p className="text-sm font-bold">
                 {scanning
@@ -152,7 +159,7 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
                   ? 'Arahkan ke QR Kelompok Tani Subak Nusantara (2 ABH · Fee 0)'
                   : 'Point at Kelompok Tani Subak Nusantara QR (2 ABH · 0 Fee)'}
               </p>
-              <p className="text-xs text-sky-200">
+              <p className="text-xs text-[#00E5FF]">
                 {lang === 'id'
                   ? 'Beras Premium 2 Kg · 100% langsung ke petani'
                   : '2 Kg Premium Rice · 100% direct to farmer'}
@@ -160,8 +167,8 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
             </div>
 
             {paidSuccess ? (
-              <div className="bg-emerald-50 border border-emerald-300 rounded-xl p-4 flex items-start gap-2.5 text-emerald-950 text-sm font-semibold">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+              <div className="bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300 dark:border-emerald-400/50 rounded-xl p-4 flex items-start gap-2.5 text-emerald-950 dark:text-emerald-300 text-sm font-semibold">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
                 <span>
                   Terima kasih KSATRIA! Petani menerima 2 ABH langsung tanpa tengkulak.
                 </span>
@@ -171,7 +178,7 @@ export const QrPaymentModal: React.FC<QrPaymentModalProps> = ({
                 type="button"
                 disabled={scanning}
                 onClick={handleScanFarmerQr}
-                className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:opacity-60 rounded-xl cursor-pointer"
+                className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 text-base rounded-xl cursor-pointer disabled:opacity-60"
               >
                 <Camera className="w-5 h-5" />
                 <span>

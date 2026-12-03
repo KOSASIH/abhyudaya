@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  ArrowDownLeft,
   ArrowUpRight,
   Camera,
   Check,
   Coins,
   Copy,
+  CreditCard,
   Droplets,
   Flame,
+  History,
   QrCode,
+  Send,
   ShieldCheck,
   Users,
   Wheat,
@@ -17,6 +21,8 @@ import { useAbhyudaya } from '../../context/AbhyudayaContext';
 import { QrPaymentModal } from '../QrPaymentModal';
 import { PinConfirmModal } from '../PinConfirmModal';
 import { KsatriaAvatar } from '../KsatriaAvatar';
+import { KsatriaIdCardModal } from '../KsatriaIdCardModal';
+import { CountUpNumber } from '../CountUpNumber';
 
 export const WalletTab: React.FC = () => {
   const {
@@ -28,6 +34,7 @@ export const WalletTab: React.FC = () => {
     profile,
     balanceAbh,
     balanceHistory,
+    transactions,
     streakDays,
     claimedToday,
     referralLink,
@@ -45,11 +52,16 @@ export const WalletTab: React.FC = () => {
   const [copiedRef, setCopiedRef] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [qrModalMode, setQrModalMode] = useState<'show' | 'scan'>('show');
+  const [idCardOpen, setIdCardOpen] = useState(false);
   const [pendingPinAction, setPendingPinAction] = useState<
     'send' | 'ubi-today' | 'ubi-simulate' | null
   >(null);
 
+  const sendSectionRef = useRef<HTMLElement | null>(null);
+
   const parsedAmount = Number(amount) || 0;
+  const streakPercent = Math.min(100, Math.max(8, Math.round((streakDays / 7) * 100)));
+  const recentTxs = transactions.slice(0, 7);
 
   // Mini SVG Balance Chart Coordinates
   const maxVal = Math.max(...balanceHistory, 105);
@@ -87,12 +99,24 @@ export const WalletTab: React.FC = () => {
     setPendingPinAction(advanceDay ? 'ubi-simulate' : 'ubi-today');
   };
 
+  const scrollToSend = () => {
+    sendSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
     <div className="space-y-6">
-      {/* Row 1: Balance + Mini Chart + Real-Asset Parity + QR Actions */}
+      {/* Row 1: Hologram Main Balance Card + Glowing Gold UBI Streak */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-6 bg-white border border-amber-300/90 rounded-2xl p-6 space-y-5">
-          <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        <section className="lg:col-span-7 relative overflow-hidden rounded-[20px] p-6 sm:p-7 space-y-5 bg-white dark:bg-gradient-to-br dark:from-[#050A12] dark:via-[#0A1428] dark:to-[#070E1C] border border-amber-300 dark:border-[#FFD700]/55 shadow-sm dark:shadow-[0_0_34px_rgba(255,215,0,0.16)]">
+          {/* Shimmer sweep overlay */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[20px]"
+          >
+            <div className="hidden dark:block ksatria-shimmer-sweep absolute -top-1/2 -left-1/3 w-1/3 h-[200%] bg-gradient-to-r from-transparent via-[#FFD700]/10 to-transparent" />
+          </div>
+
+          <div className="relative flex items-start justify-between gap-4 border-b border-slate-100 dark:border-[#FFD700]/20 pb-4">
             <div className="flex items-start gap-3.5 min-w-0">
               <KsatriaAvatar
                 src={profile.avatarDataUrl}
@@ -100,54 +124,57 @@ export const WalletTab: React.FC = () => {
                 sizeClass="w-12 h-12 sm:w-14 sm:h-14"
                 textClass="text-lg"
                 roundedClass="rounded-xl"
-                borderClass="border-2 border-amber-400"
+                borderClass="border-2 border-amber-400 dark:border-[#FFD700] dark:shadow-[0_0_16px_rgba(0,229,255,0.35)]"
               />
               <div className="space-y-1 min-w-0">
-                <p className="text-xs font-bold text-amber-800">WEB4 DIGITAL SOUL WALLET</p>
+                <p className="text-[11px] font-bold tracking-widest uppercase text-amber-800 dark:text-[#00E5FF]">
+                  WEB4 DIGITAL SOUL WALLET
+                </p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
                     {profile.fullName || citizenName}
                   </h2>
                   {isFounder && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-xs font-extrabold text-slate-950 shadow-[0_0_16px_rgba(255,215,0,0.75)]">
+                    <span className="founder-gold-pulse inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-gradient-to-r from-[#FFD700] via-[#FFF3B0] to-[#FFD700] border border-amber-500 text-xs font-extrabold text-slate-950">
                       👑 FOUNDER
                     </span>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-mono-tabular font-bold text-slate-700">
+                  <span className="font-mono-tabular font-bold text-slate-700 dark:text-[#00E5FF]">
                     {ksatriaCode} · {digitalSoulId}
                   </span>
                   {isFounder && (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-400 font-bold text-amber-950 shadow-[0_0_10px_rgba(255,215,0,0.35)]">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 dark:bg-[#FFD700]/15 border border-amber-300 dark:border-[#FFD700]/45 font-bold text-amber-950 dark:text-[#FFF3B0]">
                       {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
                     </span>
                   )}
                 </div>
               </div>
             </div>
-            <ShieldCheck className="w-7 h-7 text-sky-700 shrink-0" />
+            <ShieldCheck className="w-7 h-7 text-sky-700 dark:text-[#00E5FF] shrink-0" />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
             <div>
-              <p className="text-xs font-semibold text-slate-500">
-                {lang === 'id' ? 'Saldo KSATRIA' : 'KSATRIA Balance'}
+              <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                {lang === 'id' ? 'Saldo KSATRIA Aktif' : 'Active KSATRIA Balance'}
               </p>
-              <p className="font-mono-tabular text-4xl font-extrabold text-slate-900 mt-1">
-                {balanceAbh} <span className="text-amber-700 text-2xl">ABH</span>
+              <p className="font-mono-tabular text-4xl sm:text-5xl font-black mt-1 tracking-tight text-gold-gradient">
+                <CountUpNumber value={balanceAbh} />{' '}
+                <span className="text-2xl sm:text-3xl text-amber-700 dark:text-[#FFF3B0]">ABH</span>
               </p>
             </div>
 
             {/* Mini Balance Growth Chart */}
-            <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-3">
-              <p className="text-[11px] font-semibold text-slate-500 mb-1">
+            <div className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-[#00E5FF]/25 rounded-xl p-3">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8] mb-1">
                 {lang === 'id' ? 'Grafik Pertumbuhan Saldo' : 'Balance Growth'}
               </p>
               <svg viewBox="0 0 240 60" className="w-full h-14 overflow-visible" aria-label="Balance chart">
                 <polyline
                   fill="none"
-                  stroke="#0284C7"
+                  stroke="#00E5FF"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -157,46 +184,70 @@ export const WalletTab: React.FC = () => {
             </div>
           </div>
 
-          {/* Real-Asset Parity with Icons */}
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-2">
-            <p className="text-xs font-bold text-slate-700">
+          {/* Real-Asset Parity */}
+          <div className="relative bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-[#FFD700]/25 rounded-xl p-4 space-y-2.5">
+            <p className="text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
               {lang === 'id'
-                ? `Setara dengan: ${balanceAbh} Kg Beras - ${balanceAbh} L Air - ${balanceAbh} kWh`
-                : `Backed by: ${balanceAbh} Kg Rice - ${balanceAbh} L Water - ${balanceAbh} kWh`}
+                ? `Setara: ${balanceAbh} Kg Beras + ${balanceAbh} L Air + ${balanceAbh} kWh`
+                : `Backed by: ${balanceAbh} Kg Rice + ${balanceAbh} L Water + ${balanceAbh} kWh`}
             </p>
             <div className="grid grid-cols-3 gap-2 text-xs font-bold">
-              <div className="flex items-center gap-1.5 text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
+              <div className="flex items-center gap-1.5 text-amber-900 dark:text-[#FFD700] bg-amber-50 dark:bg-[#FFD700]/10 border border-amber-200 dark:border-[#FFD700]/30 rounded-lg px-2.5 py-2">
                 <Wheat className="w-4 h-4 shrink-0" />
                 <span className="font-mono-tabular truncate">{balanceAbh} Kg Beras</span>
               </div>
-              <div className="flex items-center gap-1.5 text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2">
+              <div className="flex items-center gap-1.5 text-sky-900 dark:text-[#00E5FF] bg-sky-50 dark:bg-[#00E5FF]/10 border border-sky-200 dark:border-[#00E5FF]/30 rounded-lg px-2.5 py-2">
                 <Droplets className="w-4 h-4 shrink-0" />
                 <span className="font-mono-tabular truncate">{balanceAbh} L Air</span>
               </div>
-              <div className="flex items-center gap-1.5 text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-2">
+              <div className="flex items-center gap-1.5 text-emerald-900 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-400/30 rounded-lg px-2.5 py-2">
                 <Zap className="w-4 h-4 shrink-0" />
                 <span className="font-mono-tabular truncate">{balanceAbh} kWh</span>
               </div>
             </div>
-            <p className="text-[11px] font-semibold text-emerald-800 pt-1">
+            <p className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 pt-0.5">
               {lang === 'id'
                 ? `Ketahanan Pangan Pribadi: Cukup untuk ±${Math.floor(balanceAbh / 0.5)} hari kebutuhan beras individu.`
                 : `Personal Food Resilience: Covers ~${Math.floor(balanceAbh / 0.5)} days of daily rice supply.`}
             </p>
           </div>
 
-          {/* QR Scan Bayar Buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Quick Actions: Kirim ABH, Klaim UBI, Lihat ID Card, Bayar QR, Scan QR Petani */}
+          <div className="relative grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            <button
+              type="button"
+              onClick={scrollToSend}
+              className="btn-gold-holo inline-flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-extrabold rounded-xl cursor-pointer min-h-[46px]"
+            >
+              <Send className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'id' ? 'Kirim ABH' : 'Send ABH'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleUbiAction(false)}
+              className="btn-gold-holo inline-flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-extrabold rounded-xl cursor-pointer min-h-[46px]"
+            >
+              <Coins className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'id' ? 'Klaim UBI' : 'Claim UBI'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIdCardOpen(true)}
+              className="btn-cyan-holo inline-flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-bold rounded-xl cursor-pointer min-h-[46px]"
+            >
+              <CreditCard className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'id' ? 'Lihat ID Card' : 'ID Card'}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
                 setQrModalMode('show');
                 setQrModalOpen(true);
               }}
-              className="inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+              className="btn-cyan-holo inline-flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-bold rounded-xl cursor-pointer min-h-[46px]"
             >
-              <QrCode className="w-4 h-4" />
-              <span>{lang === 'id' ? 'Bayar Pakai QR' : 'Pay with QR'}</span>
+              <QrCode className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'id' ? 'Bayar QR' : 'Pay QR'}</span>
             </button>
             <button
               type="button"
@@ -204,27 +255,47 @@ export const WalletTab: React.FC = () => {
                 setQrModalMode('scan');
                 setQrModalOpen(true);
               }}
-              className="inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl cursor-pointer min-h-[48px]"
+              className="col-span-2 sm:col-span-1 btn-cyan-holo inline-flex items-center justify-center gap-1.5 py-3 px-3 text-xs font-bold rounded-xl cursor-pointer min-h-[46px]"
             >
-              <Camera className="w-4 h-4" />
-              <span>{lang === 'id' ? 'Scan QR Petani' : 'Scan Farmer QR'}</span>
+              <Camera className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'id' ? 'Scan Petani' : 'Scan QR'}</span>
             </button>
           </div>
         </section>
 
-        {/* Right: Streak UBI Harian (7-Day Calendar + +7 ABH Bonus) */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        {/* Right: Glowing Gold UBI Streak Progress */}
+        <section className="lg:col-span-5 holo-card p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
             <div>
-              <p className="text-xs font-bold text-orange-700">STREAK UBI HARIAN</p>
-              <h2 className="font-display text-xl font-extrabold text-slate-900 mt-0.5">
-                Streak UBI: {streakDays} Hari Berturut-turut 🔥
+              <p className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-[#FFD700]">
+                STREAK UBI HARIAN
+              </p>
+              <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                {streakDays} / 7 Hari Berturut-turut 🔥
               </h2>
             </div>
-            <Flame className="w-7 h-7 text-orange-600 shrink-0" />
+            <Flame className="w-7 h-7 text-orange-600 dark:text-[#FFD700] shrink-0" />
           </div>
 
-          <div className="bg-amber-50/80 border border-amber-300 rounded-xl p-3.5 text-xs sm:text-sm font-semibold text-amber-950">
+          {/* Glowing Gold Progress Bar */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-bold">
+              <span className="text-slate-600 dark:text-[#94A3B8]">
+                {lang === 'id' ? 'Progress Bonus +7 ABH' : 'Progress to +7 ABH Bonus'}
+              </span>
+              <span className="font-mono-tabular text-amber-800 dark:text-[#FFD700]">
+                {streakDays}/7 ({streakPercent}%)
+              </span>
+            </div>
+            <div className="w-full h-3.5 rounded-full bg-slate-200 dark:bg-[#050A12] border border-slate-300 dark:border-[#FFD700]/30 overflow-hidden p-0.5">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#FFD700] via-[#FFF3B0] to-[#00E5FF] shadow-[0_0_14px_rgba(255,215,0,0.85)] transition-all duration-500"
+                style={{ width: `${streakPercent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="bg-amber-50/80 dark:bg-[#FFD700]/10 border border-amber-300 dark:border-[#FFD700]/35 rounded-xl p-3.5 text-xs sm:text-sm font-semibold text-amber-950 dark:text-[#FFF3B0]">
             {claimedToday
               ? lang === 'id'
                 ? `Streak hari ini terjaga (${streakDays}/7). Klaim penuh 7 hari untuk bonus otomatis +7 ABH!`
@@ -235,16 +306,16 @@ export const WalletTab: React.FC = () => {
           </div>
 
           {/* 7-Day Mini Calendar */}
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
             {[1, 2, 3, 4, 5, 6, 7].map((day) => {
               const filled = day <= streakDays;
               return (
                 <div
                   key={day}
-                  className={`rounded-xl border py-2.5 px-1 text-center ${
+                  className={`rounded-xl border py-2.5 px-1 text-center transition-all ${
                     filled
-                      ? 'bg-[#FFD700]/35 border-amber-500 text-amber-950'
-                      : 'bg-slate-50 border-slate-200 text-slate-400'
+                      ? 'bg-[#FFD700]/30 dark:bg-[#FFD700]/20 border-amber-500 dark:border-[#FFD700] text-amber-950 dark:text-[#FFD700] dark:shadow-[0_0_12px_rgba(255,215,0,0.28)]'
+                      : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/15 text-slate-400 dark:text-slate-500'
                   }`}
                 >
                   <div className="text-[10px] font-bold">H{day}</div>
@@ -260,7 +331,7 @@ export const WalletTab: React.FC = () => {
             <button
               type="button"
               onClick={() => handleUbiAction(false)}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl transition-colors cursor-pointer min-h-[50px]"
+              className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-sm sm:text-base rounded-xl cursor-pointer min-h-[50px]"
             >
               <Coins className="w-5 h-5" />
               <span>
@@ -271,55 +342,142 @@ export const WalletTab: React.FC = () => {
             <button
               type="button"
               onClick={() => handleUbiAction(true)}
-              className="w-full py-2.5 px-4 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xl cursor-pointer"
+              className="btn-cyan-holo w-full py-2.5 px-4 text-xs rounded-xl cursor-pointer"
             >
               {lang === 'id'
-                ? `Simulasi Klaim Hari Berikutnya (Menuju Hari ke-${streakDays >= 7 ? 1 : streakDays + 1} / Bonus +7 ABH)`
+                ? `Simulasi Klaim Hari Berikutnya (Hari ke-${streakDays >= 7 ? 1 : streakDays + 1} / Bonus +7 ABH)`
                 : `Simulate Next Day Claim (Advance to Day ${streakDays >= 7 ? 1 : streakDays + 1})`}
             </button>
           </div>
         </section>
       </div>
 
-      {/* Row 2: Referral KSATRIA + Kirim ABH */}
+      {/* Row 2: Glass Transaction History List inside Wallet */}
+      <section className="holo-card-cyan p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-[#00E5FF]/15 border border-sky-200 dark:border-[#00E5FF]/35 flex items-center justify-center">
+              <History className="w-4 h-4 text-sky-700 dark:text-[#00E5FF]" />
+            </div>
+            <div>
+              <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
+                {lang === 'id' ? 'Riwayat Transaksi Dompet' : 'Wallet Transaction History'}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                {lang === 'id'
+                  ? 'Semua mutasi masuk & keluar terbaru tercatat real-time (Fee 0 ABH)'
+                  : 'All recent incoming & outgoing mutations logged in real-time (0 Fee)'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openSuperAppTab('scan')}
+            className="btn-cyan-holo px-4 py-2 text-xs rounded-xl cursor-pointer"
+          >
+            {lang === 'id' ? 'Buka Semua di SCAN →' : 'View All in SCAN →'}
+          </button>
+        </div>
+
+        <div className="space-y-2.5">
+          {recentTxs.map((tx) => {
+            const isIncoming = tx.signedLabel.trim().startsWith('+');
+            const counterparty = isIncoming ? tx.from : tx.to;
+            return (
+              <div
+                key={tx.id}
+                onClick={() => openSuperAppTab('scan')}
+                className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.04] hover:border-amber-400 dark:hover:border-[#00E5FF]/45 transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                      isIncoming
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-400/45 text-emerald-700 dark:text-emerald-400'
+                        : 'bg-rose-50 dark:bg-rose-500/15 border-rose-200 dark:border-rose-400/45 text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {isIncoming ? (
+                      <ArrowDownLeft className="w-5 h-5" />
+                    ) : (
+                      <ArrowUpRight className="w-5 h-5" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                      {lang === 'id' ? tx.titleId : tx.titleEn}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#94A3B8] truncate">
+                      {isIncoming
+                        ? `${lang === 'id' ? 'Dari' : 'From'}: ${counterparty}`
+                        : `${lang === 'id' ? 'Ke' : 'To'}: ${counterparty}`}{' '}
+                      · <span className="font-mono-tabular">{tx.timestamp}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="text-right shrink-0">
+                  <p
+                    className={`font-mono-tabular text-sm sm:text-base font-extrabold ${
+                      isIncoming
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    {tx.signedLabel}
+                  </p>
+                  <p className="text-[10px] font-mono-tabular text-slate-400 dark:text-slate-500">
+                    {tx.txCode}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Row 3: Referral KSATRIA + Kirim ABH */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Box: Undang KSATRIA Baru, Dapet ABH */}
-        <section className="lg:col-span-5 bg-white border border-sky-200 rounded-2xl p-6 space-y-4">
-          <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <section className="lg:col-span-5 holo-card-cyan p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
             <div>
-              <p className="text-xs font-bold text-sky-800">SISTEM REFERRAL KSATRIA</p>
-              <h3 className="font-display text-lg font-extrabold text-slate-900 mt-0.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-[#00E5FF]">
+                SISTEM REFERRAL KSATRIA
+              </p>
+              <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
                 {lang === 'id' ? 'Undang KSATRIA Baru, Dapet ABH (+5 ABH)' : 'Invite New KSATRIA, Earn +5 ABH'}
               </h3>
             </div>
-            <Users className="w-6 h-6 text-sky-700 shrink-0" />
+            <Users className="w-6 h-6 text-sky-700 dark:text-[#00E5FF] shrink-0" />
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#94A3B8] leading-relaxed">
             {lang === 'id'
               ? 'Bagikan link unik Anda. Jika teman gabung via link ini, pengundang dan teman sama-sama mendapat +5 ABH dan tercatat di SCAN sebagai Bonus Referral KSATRIA.'
               : 'Share your unique link. When a friend joins, both receive +5 ABH recorded on SCAN as KSATRIA Referral Bonus.'}
           </p>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-            <span className="font-mono-tabular text-xs font-semibold text-slate-800 truncate">
+          <div className="bg-slate-50 dark:bg-[#050A12]/80 border border-slate-200 dark:border-[#00E5FF]/30 rounded-xl p-3 flex items-center justify-between gap-2">
+            <span className="font-mono-tabular text-xs font-semibold text-slate-800 dark:text-[#00E5FF] truncate">
               {referralLink}
             </span>
             <button
               type="button"
               onClick={handleCopyReferral}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-lg shrink-0 cursor-pointer"
+              className="btn-gold-holo inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg shrink-0 cursor-pointer"
             >
               {copiedRef ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedRef ? 'Tersalin' : 'Salin Link'}</span>
             </button>
           </div>
 
-          <div className="flex items-center justify-between text-xs bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
-            <span className="font-semibold text-amber-950">
+          <div className="flex items-center justify-between text-xs bg-amber-50 dark:bg-[#FFD700]/10 border border-amber-200 dark:border-[#FFD700]/30 rounded-xl px-4 py-3">
+            <span className="font-semibold text-amber-950 dark:text-[#FFF3B0]">
               {lang === 'id' ? 'KSATRIA Berhasil Diundang:' : 'KSATRIA Successfully Invited:'}
             </span>
-            <span className="font-mono-tabular text-base font-extrabold text-amber-900">
+            <span className="font-mono-tabular text-base font-extrabold text-amber-900 dark:text-[#FFD700]">
               {referralCount} KSATRIA
             </span>
           </div>
@@ -337,11 +495,11 @@ export const WalletTab: React.FC = () => {
               value={friendNameInput}
               onChange={(e) => setFriendNameInput(e.target.value)}
               placeholder={lang === 'id' ? 'Nama teman (opsional)' : 'Friend name (optional)'}
-              className="flex-1 min-w-0 px-3 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl"
+              className="holo-input flex-1 min-w-0 px-3 py-2.5 text-xs sm:text-sm rounded-xl"
             />
             <button
               type="submit"
-              className="px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl whitespace-nowrap cursor-pointer"
+              className="btn-cyan-holo px-4 py-2.5 text-xs sm:text-sm rounded-xl whitespace-nowrap cursor-pointer"
             >
               {lang === 'id' ? '+ Undang (+5 ABH)' : '+ Invite (+5 ABH)'}
             </button>
@@ -349,13 +507,13 @@ export const WalletTab: React.FC = () => {
         </section>
 
         {/* Kirim ABH */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <section ref={sendSectionRef} id="kirim-abh-section" className="lg:col-span-7 holo-card p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-white/10 pb-4">
             <div>
-              <h3 className="font-display text-lg font-extrabold text-slate-900">
+              <h3 className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
                 {lang === 'id' ? 'Kirim ABH ke Sesama KSATRIA (Fee 0)' : 'Send ABH to Fellow KSATRIA (0 Fee)'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 {lang === 'id'
                   ? 'Langsung tercatat di SCAN dan terverifikasi KSATRIA'
                   : 'Instantly recorded on SCAN & verified KSATRIA'}
@@ -364,7 +522,7 @@ export const WalletTab: React.FC = () => {
             <button
               type="button"
               onClick={() => openSuperAppTab('scan')}
-              className="text-xs font-bold text-sky-800 hover:underline cursor-pointer"
+              className="text-xs font-bold text-sky-800 dark:text-[#00E5FF] hover:underline cursor-pointer"
             >
               {lang === 'id' ? 'Cek di SCAN →' : 'View SCAN →'}
             </button>
@@ -372,19 +530,19 @@ export const WalletTab: React.FC = () => {
 
           <form onSubmit={handleTransfer} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1.5">
                 {lang === 'id' ? 'Penerima' : 'Recipient'}
               </label>
-              <div className="flex flex-wrap gap-2 mb-2">
+              <div className="flex flex-wrap gap-2 mb-2.5">
                 {['Kelompok Tani Subak Nusantara', 'KSATRIA #002', 'Petani Kopi Luragung'].map((p) => (
                   <button
                     key={p}
                     type="button"
                     onClick={() => setRecipient(p)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                       recipient === p
-                        ? 'bg-sky-50 border-sky-600 text-sky-900'
-                        : 'bg-slate-50 border-slate-200 text-slate-700'
+                        ? 'bg-sky-50 dark:bg-[#00E5FF]/15 border-sky-600 dark:border-[#00E5FF] text-sky-900 dark:text-[#00E5FF]'
+                        : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {p}
@@ -396,13 +554,13 @@ export const WalletTab: React.FC = () => {
                 value={recipient}
                 onChange={(e) => setRecipient(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1.5">
                   {lang === 'id' ? 'Jumlah (ABH)' : 'Amount (ABH)'}
                 </label>
                 <input
@@ -413,25 +571,25 @@ export const WalletTab: React.FC = () => {
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                  className="holo-input w-full px-3.5 py-2.5 text-sm font-mono-tabular rounded-xl"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-[#FFF3B0] mb-1.5">
                   {lang === 'id' ? 'Catatan' : 'Note'}
                 </label>
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+                  className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+              className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-base rounded-xl cursor-pointer min-h-[48px]"
             >
               <ArrowUpRight className="w-4 h-4" />
               <span>{lang === 'id' ? 'Kirim ABH (Fee 0)' : 'Send ABH (0 Fee)'}</span>
@@ -473,6 +631,10 @@ export const WalletTab: React.FC = () => {
             executeTransfer();
           }
         }}
+      />
+      <KsatriaIdCardModal
+        isOpen={idCardOpen}
+        onClose={() => setIdCardOpen(false)}
       />
     </div>
   );

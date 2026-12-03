@@ -1,4 +1,5 @@
 export type Language = 'id' | 'en';
+export type AppTheme = 'futuristic' | 'light';
 
 export type MainView =
   | 'landing'

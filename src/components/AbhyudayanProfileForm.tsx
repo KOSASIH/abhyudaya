@@ -122,16 +122,15 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
     onSaved?.(res.bonusAwarded);
   };
 
-  const inputCls =
-    'w-full px-4 py-3 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600 focus:bg-white';
-  const labelCls = 'block text-xs sm:text-sm font-bold text-slate-800 mb-1.5';
+  const inputCls = 'holo-input w-full px-4 py-3 text-base rounded-xl';
+  const labelCls = 'block text-xs sm:text-sm font-bold text-slate-800 dark:text-[#FFF3B0] mb-1.5';
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {errorMsg && (
-        <div className="p-3.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs sm:text-sm font-semibold space-y-2">
+        <div className="p-3.5 rounded-xl bg-red-50 dark:bg-rose-500/15 border border-red-300 dark:border-rose-400/50 text-red-900 dark:text-rose-200 text-xs sm:text-sm font-semibold space-y-2">
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-red-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
           {duplicateIdentifier && (
@@ -141,7 +140,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
                 setShowCompleteProfileModal(false);
                 setShowLoginModal(true, duplicateIdentifier);
               }}
-              className="ml-7 px-4 py-2 text-xs font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-lg cursor-pointer"
+              className="btn-gold-holo ml-7 px-4 py-2 text-xs rounded-lg cursor-pointer"
             >
               {lang === 'id' ? 'Masuk / Login Sekarang →' : 'Sign In Now →'}
             </button>
@@ -150,9 +149,9 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       )}
 
       {/* A. DATA DIRI */}
-      <fieldset className="bg-[#FDFCF9] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-sky-900">
-          <User className="w-4 h-4 text-sky-700" />
+      <fieldset className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-[#00E5FF]/30 rounded-2xl p-4 sm:p-5 space-y-4">
+        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-sky-900 dark:text-[#00E5FF]">
+          <User className="w-4 h-4 text-sky-700 dark:text-[#00E5FF]" />
           <span>A. {lang === 'id' ? 'DATA DIRI' : 'PERSONAL IDENTITY'}</span>
         </legend>
 
@@ -239,8 +238,8 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
                     onClick={() => updateField('gender', g)}
                     className={`py-3 px-2 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer min-h-[48px] ${
                       picked
-                        ? 'bg-sky-700 border-sky-700 text-white'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-amber-400'
+                        ? 'bg-sky-700 dark:bg-[#00E5FF]/20 border-sky-700 dark:border-[#00E5FF] text-white dark:text-[#00E5FF]'
+                        : 'bg-white dark:bg-[#050A12]/80 border-slate-300 dark:border-white/20 text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-[#FFD700]'
                     }`}
                   >
                     {g}
@@ -253,9 +252,9 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       </fieldset>
 
       {/* B. ALAMAT LENGKAP */}
-      <fieldset className="bg-[#FDFCF9] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-emerald-900">
-          <MapPin className="w-4 h-4 text-emerald-700" />
+      <fieldset className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-[#FFD700]/30 rounded-2xl p-4 sm:p-5 space-y-4">
+        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-emerald-900 dark:text-emerald-400">
+          <MapPin className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
           <span>B. {lang === 'id' ? 'ALAMAT LENGKAP (PENGIRIMAN MANFAAT & BERAS)' : 'FULL ADDRESS'}</span>
         </legend>
 
@@ -339,9 +338,9 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       </fieldset>
 
       {/* C. DATA PERADABAN */}
-      <fieldset className="bg-[#FDFCF9] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
-        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900">
-          <Sparkles className="w-4 h-4 text-amber-700" />
+      <fieldset className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-[#FFD700]/30 rounded-2xl p-4 sm:p-5 space-y-4">
+        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-900 dark:text-[#FFD700]">
+          <Sparkles className="w-4 h-4 text-amber-700 dark:text-[#FFD700]" />
           <span>C. {lang === 'id' ? 'DATA PERADABAN' : 'CIVILIZATION PROFILE'}</span>
         </legend>
 
@@ -354,7 +353,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
               className={inputCls}
             >
               {occupationChoices.map((opt) => (
-                <option key={opt} value={opt}>
+                <option key={opt} value={opt} className="bg-white dark:bg-[#050A12] text-slate-900 dark:text-white">
                   {opt}
                 </option>
               ))}
@@ -369,7 +368,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
               className={inputCls}
             >
               {roleChoices.map((opt) => (
-                <option key={opt} value={opt}>
+                <option key={opt} value={opt} className="bg-white dark:bg-[#050A12] text-slate-900 dark:text-white">
                   {opt}
                 </option>
               ))}
@@ -392,9 +391,9 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       </fieldset>
 
       {/* D. KEAMANAN */}
-      <fieldset className="bg-amber-50/50 border border-amber-300 rounded-2xl p-4 sm:p-5 space-y-4">
-        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-950">
-          <Lock className="w-4 h-4 text-amber-800" />
+      <fieldset className="bg-amber-50/50 dark:bg-[#FFD700]/[0.06] border border-amber-300 dark:border-[#FFD700]/45 rounded-2xl p-4 sm:p-5 space-y-4">
+        <legend className="px-2 inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-amber-950 dark:text-[#FFD700]">
+          <Lock className="w-4 h-4 text-amber-800 dark:text-[#FFD700]" />
           <span>D. {lang === 'id' ? 'KEAMANAN TRANSAKSI' : 'TRANSACTION SECURITY'}</span>
         </legend>
 
@@ -421,7 +420,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
                 type="button"
                 onClick={() => setShowPin((v) => !v)}
                 aria-label="Toggle PIN visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 p-1 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#00E5FF] hover:text-slate-900 dark:hover:text-white p-1 cursor-pointer"
               >
                 {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -448,7 +447,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
           </div>
         </div>
 
-        <p className="text-xs font-bold text-amber-950 bg-amber-100/80 border border-amber-200 rounded-xl px-3.5 py-2.5">
+        <p className="text-xs font-bold text-amber-950 dark:text-[#FFF3B0] bg-amber-100/80 dark:bg-[#FFD700]/10 border border-amber-200 dark:border-[#FFD700]/30 rounded-xl px-3.5 py-2.5">
           {lang === 'id'
             ? 'PIN ini untuk mengamankan ABH kamu. Jangan bagikan ke siapapun.'
             : 'This PIN secures your ABH balance. Never share it with anyone.'}
@@ -461,14 +460,14 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="w-full sm:w-auto px-5 py-3.5 text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer min-h-[48px]"
+            className="btn-cyan-holo w-full sm:w-auto px-5 py-3.5 text-sm rounded-xl cursor-pointer min-h-[48px]"
           >
             {cancelLabel || (lang === 'id' ? 'Batal' : 'Cancel')}
           </button>
         )}
         <button
           type="submit"
-          className="w-full flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 text-base font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl shadow-sm transition-colors cursor-pointer min-h-[52px]"
+          className="btn-gold-holo w-full flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 text-base rounded-xl cursor-pointer min-h-[52px]"
         >
           <CheckCircle2 className="w-5 h-5" />
           <span>
@@ -485,7 +484,7 @@ export const AbhyudayanProfileForm: React.FC<AbhyudayanProfileFormProps> = ({
       </div>
 
       {/* 3. PRIVASI */}
-      <p className="text-[11px] sm:text-xs text-slate-500 text-center leading-relaxed pt-1">
+      <p className="text-[11px] sm:text-xs text-slate-500 dark:text-[#94A3B8] text-center leading-relaxed pt-1">
         {lang === 'id'
           ? 'Data kamu hanya untuk verifikasi KSATRIA & pengiriman manfaat. Tidak dibagikan ke pihak lain tanpa izin. Tercatat aman di SCAN.'
           : 'Your data is used strictly for KSATRIA verification and benefit delivery. Never shared without consent. Recorded safely on SCAN.'}

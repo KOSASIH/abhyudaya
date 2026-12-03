@@ -233,17 +233,18 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
         onDragLeave={() => setDragging(false)}
         onDrop={handleDrop}
         className={`rounded-xl border p-4 space-y-4 transition-colors ${
-          dragging ? 'border-sky-600 bg-sky-50/70' : 'border-slate-200 bg-white'
+          dragging
+            ? 'border-sky-600 dark:border-[#00E5FF] bg-sky-50/70 dark:bg-[#00E5FF]/10'
+            : 'border-slate-200 dark:border-[#FFD700]/30 bg-white dark:bg-[#050A12]/75'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          {/* Square 1:1 Avatar Preview */}
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={processing}
             aria-label={lang === 'id' ? 'Pilih foto profil' : 'Choose profile picture'}
-            className={`relative group rounded-2xl overflow-hidden shrink-0 cursor-pointer border-2 border-amber-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ${
+            className={`relative group rounded-2xl overflow-hidden shrink-0 cursor-pointer border-2 border-amber-400 dark:border-[#FFD700] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00E5FF] ${
               compact ? 'w-16 h-16' : 'w-20 h-20'
             }`}
           >
@@ -270,14 +271,13 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
             </span>
           </button>
 
-          {/* Instructions & Upload / Camera / Rotate / Remove Controls */}
           <div className="flex-1 min-w-0 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs sm:text-sm font-bold text-slate-900">
+                <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-[#FFF3B0]">
                   {lang === 'id' ? 'Foto Profil KSATRIA' : 'KSATRIA Profile Picture'}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                   {lang === 'id'
                     ? 'Pilih file, ambil selfie, atau seret foto ke sini (JPG, PNG, WEBP).'
                     : 'Choose file, take a selfie, or drag & drop here (JPG, PNG, WEBP).'}
@@ -285,8 +285,8 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
               </div>
 
               {hasAvatar && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 dark:text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                   <span>{lang === 'id' ? 'Foto Aktif & Tersimpan' : 'Photo Saved'}</span>
                 </span>
               )}
@@ -297,7 +297,7 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
                 type="button"
                 disabled={processing}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:opacity-60 rounded-lg transition-colors cursor-pointer min-h-[40px]"
+                className="btn-gold-holo inline-flex items-center gap-1.5 px-3.5 py-2 text-xs rounded-lg cursor-pointer min-h-[40px] disabled:opacity-60"
               >
                 {processing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -325,7 +325,7 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
                 type="button"
                 disabled={processing}
                 onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition-colors cursor-pointer min-h-[40px]"
+                className="btn-cyan-holo inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg cursor-pointer min-h-[40px]"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>{lang === 'id' ? 'Kamera' : 'Camera'}</span>
@@ -336,7 +336,7 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
                   type="button"
                   disabled={processing}
                   onClick={handleRotate}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition-colors cursor-pointer min-h-[40px]"
+                  className="btn-cyan-holo inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-lg cursor-pointer min-h-[40px]"
                 >
                   <RotateCw className="w-3.5 h-3.5" />
                   <span>{lang === 'id' ? 'Putar 90°' : 'Rotate 90°'}</span>
@@ -355,7 +355,7 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
                     setImgBroken(false);
                     onChange('');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors cursor-pointer min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-red-700 dark:text-rose-400 bg-red-50 dark:bg-rose-500/15 hover:bg-red-100 dark:hover:bg-rose-500/25 border border-red-200 dark:border-rose-400/40 rounded-lg transition-colors cursor-pointer min-h-[40px]"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{lang === 'id' ? 'Hapus' : 'Remove'}</span>
@@ -365,11 +365,10 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
           </div>
         </div>
 
-        {/* Zoom Slider when user uploaded a photo in current session */}
         {sourceDataUrl && hasAvatar && (
-          <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
-              <ZoomIn className="w-3.5 h-3.5 text-sky-700" />
+          <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
+              <ZoomIn className="w-3.5 h-3.5 text-sky-700 dark:text-[#00E5FF]" />
               <span>{lang === 'id' ? 'Zoom Crop:' : 'Crop Zoom:'}</span>
             </div>
             <input
@@ -380,9 +379,9 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
               value={zoom}
               onChange={(e) => void handleZoomChange(Number(e.target.value))}
               aria-label="Zoom profile picture"
-              className="flex-1 min-w-[140px] accent-sky-700 cursor-pointer"
+              className="flex-1 min-w-[140px] accent-sky-700 dark:accent-[#00E5FF] cursor-pointer"
             />
-            <span className="font-mono-tabular text-xs font-bold text-slate-600 w-10 text-right">
+            <span className="font-mono-tabular text-xs font-bold text-slate-600 dark:text-[#00E5FF] w-10 text-right">
               {zoom.toFixed(1)}x
             </span>
           </div>
@@ -390,7 +389,7 @@ export const ProfilePictureUploader: React.FC<ProfilePictureUploaderProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-rose-500/15 border border-red-200 dark:border-rose-400/40 text-red-900 dark:text-rose-200 text-xs font-semibold">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{errorMsg}</span>
         </div>

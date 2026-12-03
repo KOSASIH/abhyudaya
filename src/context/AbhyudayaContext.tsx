@@ -10,6 +10,7 @@ import {
   KsatriaAccount,
   KsatriaProfile,
   AppTab,
+  AppTheme,
   AssistantMessage,
   EduCourse,
   GovernanceProposal,
@@ -32,6 +33,9 @@ import {
 interface AbhyudayaContextValue {
   lang: Language;
   setLang: (lang: Language) => void;
+  theme: AppTheme;
+  setTheme: (theme: AppTheme) => void;
+  toggleTheme: () => void;
   mainView: MainView;
   setMainView: (view: MainView) => void;
   activeTab: AppTab;
@@ -543,6 +547,20 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return 'id';
   });
 
+  const [theme, setTheme] = useState<AppTheme>(() => {
+    try {
+      const saved = localStorage.getItem('abhyudaya_theme');
+      if (saved === 'futuristic' || saved === 'light') return saved;
+    } catch {
+      // ignore
+    }
+    return 'futuristic';
+  });
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'futuristic' ? 'light' : 'futuristic'));
+  };
+
   const [accounts, setAccounts] = useState<KsatriaAccount[]>(() => loadInitialAccounts());
 
   const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(() => {
@@ -704,6 +722,17 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // ignore
     }
   }, [lang]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('abhyudaya_theme', theme);
+    } catch {
+      // ignore
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'futuristic');
+    }
+  }, [theme]);
 
   // Persist accounts array & current session key + keep legacy key synced for #001
   useEffect(() => {
@@ -1958,6 +1987,9 @@ export const AbhyudayaProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       value={{
         lang,
         setLang,
+        theme,
+        setTheme,
+        toggleTheme,
         mainView,
         setMainView,
         activeTab,

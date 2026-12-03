@@ -27,6 +27,7 @@ import {
   OiDispatchResult,
   TtsVoiceName,
 } from '../../services/aoiClient';
+import { CountUpNumber } from '../CountUpNumber';
 import { KsatriaAvatar } from '../KsatriaAvatar';
 
 interface BrowserSpeechRecognition {
@@ -67,7 +68,6 @@ export const HomeTab: React.FC = () => {
   const [targetTranslateLang, setTargetTranslateLang] = useState('Bahasa Indonesia');
   const [isListening, setIsListening] = useState(false);
 
-  // Real Gemini TTS audio playback state
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [selectedVoice, setSelectedVoice] = useState<TtsVoiceName>('Kore');
   const [loadingVoiceKey, setLoadingVoiceKey] = useState<string | null>(null);
@@ -80,7 +80,6 @@ export const HomeTab: React.FC = () => {
   const [simError, setSimError] = useState<string | null>(null);
   const [simResult, setSimResult] = useState<LayerSimulationResult | null>(null);
 
-  // Layer 4 OI Resource Balancing Radar state
   const [surplusRegion, setSurplusRegion] = useState('Subak Tabanan, Bali');
   const [deficitRegion, setDeficitRegion] = useState('Desa Kekeringan Timor Tengah, NTT');
   const [resourceType, setResourceType] = useState<'Beras' | 'Air' | 'Listrik'>('Beras');
@@ -205,7 +204,12 @@ export const HomeTab: React.FC = () => {
     e.preventDefault();
     if (oiLoading) return;
     const numericAmount = Number(dispatchAmount);
-    if (!surplusRegion.trim() || !deficitRegion.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0) {
+    if (
+      !surplusRegion.trim() ||
+      !deficitRegion.trim() ||
+      !Number.isFinite(numericAmount) ||
+      numericAmount <= 0
+    ) {
       setOiError(
         lang === 'id'
           ? 'Isi wilayah asal, wilayah tujuan, dan jumlah pasokan yang valid.'
@@ -239,9 +243,17 @@ export const HomeTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Greeting Banner: Selamat Datang, KSATRIA #001 + Balance + Streak + Rank */}
-      <div className="bg-gradient-to-r from-amber-50 via-white to-sky-50 border border-amber-300/90 rounded-2xl p-6 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Greeting Banner: Selamat Datang KSATRIA + Balance + Streak + Rank */}
+      <div className="holo-card relative overflow-hidden p-6 space-y-5 bg-gradient-to-r from-amber-50 via-white to-sky-50 dark:bg-none">
+        <div
+          aria-hidden="true"
+          className="hidden dark:block ksatria-shimmer-sweep absolute -inset-y-12 left-0 w-28 pointer-events-none"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(255,215,0,0.16) 45%, rgba(0,229,255,0.15) 60%, transparent 100%)',
+          }}
+        />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5">
             <KsatriaAvatar
               src={profile.avatarDataUrl}
@@ -249,26 +261,26 @@ export const HomeTab: React.FC = () => {
               sizeClass="w-12 h-12 sm:w-14 sm:h-14"
               textClass="text-lg sm:text-xl"
               roundedClass="rounded-2xl"
-              borderClass="border-2 border-amber-400"
+              borderClass="border-2 border-amber-400 dark:border-[#00E5FF]"
             />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-xs font-bold text-amber-800 tracking-wide">
+                <p className="text-xs font-bold text-amber-800 dark:text-[#00E5FF] tracking-wide">
                   {lang === 'id'
                     ? 'Bukan Pioneer. Kami KSATRIA - Pembangun Peradaban Baru.'
                     : 'Not Pioneers. We Are KSATRIA - Builders of a New Civilization.'}
                 </p>
                 {isFounder && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950 shadow-[0_0_14px_rgba(255,215,0,0.65)]">
+                  <span className="founder-gold-pulse inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 via-[#FFD700] to-amber-300 border border-amber-500 text-[11px] font-extrabold text-slate-950">
                     👑 FOUNDER
                   </span>
                 )}
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-[#FFD700] mt-1">
                 {lang === 'id' ? `Selamat Datang, ${citizenName}` : `Welcome, ${citizenName}`}
               </h1>
               {isFounder && (
-                <p className="text-xs font-bold text-amber-900 mt-1">
+                <p className="text-xs font-bold text-amber-900 dark:text-[#FFF3B0] mt-1">
                   {ksatriaCode} · {profile.ksatriaRole || 'FOUNDER - Pendiri ABHYUDAYA'}
                 </p>
               )}
@@ -279,7 +291,7 @@ export const HomeTab: React.FC = () => {
             <button
               type="button"
               onClick={() => openSuperAppTab('wallet')}
-              className="px-4 py-2.5 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl cursor-pointer"
+              className="btn-gold-holo px-4 py-2.5 text-sm rounded-xl cursor-pointer"
             >
               {lang === 'id' ? 'Klaim UBI & Wallet' : 'Claim UBI & Wallet'}
             </button>
@@ -293,10 +305,10 @@ export const HomeTab: React.FC = () => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              className={`px-4 py-2.5 text-sm font-bold rounded-xl cursor-pointer ${
+              className={`px-4 py-2.5 text-sm font-bold rounded-xl cursor-pointer active:scale-[0.98] transition-all ${
                 profile.isVerified
-                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300'
+                  ? 'bg-emerald-700 hover:bg-emerald-800 text-white dark:bg-emerald-500/20 dark:border dark:border-emerald-400/60 dark:text-emerald-300 dark:hover:bg-emerald-500/30'
+                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 dark:bg-[#FFD700]/15 dark:text-[#FFD700] dark:border-[#FFD700]/60'
               }`}
             >
               {profile.isVerified
@@ -311,7 +323,7 @@ export const HomeTab: React.FC = () => {
                 setMainView('leaderboard');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 rounded-xl cursor-pointer"
+              className="btn-cyan-holo px-4 py-2.5 text-sm rounded-xl cursor-pointer"
             >
               {lang === 'id' ? 'Lihat Peringkat' : 'View Leaderboard'}
             </button>
@@ -319,42 +331,46 @@ export const HomeTab: React.FC = () => {
         </div>
 
         {/* Summary Trio: Saldo + Streak + Peringkat */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-[#050A12]/65 border border-slate-200 dark:border-[#FFD700]/35 rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 dark:bg-[#FFD700]/15 dark:text-[#FFD700] flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
                 {lang === 'id' ? 'Saldo KSATRIA' : 'KSATRIA Balance'}
               </p>
-              <p className="font-mono-tabular text-xl font-extrabold text-slate-900">{balanceAbh} ABH</p>
+              <p className="font-mono-tabular text-xl font-extrabold text-slate-900 dark:text-[#FFD700]">
+                <CountUpNumber value={balanceAbh} /> ABH
+              </p>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0">
+          <div className="bg-white dark:bg-[#050A12]/65 border border-slate-200 dark:border-orange-400/35 rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400 flex items-center justify-center shrink-0">
               <Flame className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
                 {lang === 'id' ? 'Streak UBI Harian' : 'Daily UBI Streak'}
               </p>
-              <p className="font-display text-lg font-extrabold text-slate-900">
+              <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
                 {streakDays} {lang === 'id' ? 'Hari Berturut-turut' : 'Days in a Row'} 🔥
               </p>
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
+          <div className="bg-white dark:bg-[#050A12]/65 border border-slate-200 dark:border-[#00E5FF]/35 rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-sky-100 text-sky-800 dark:bg-[#00E5FF]/15 dark:text-[#00E5FF] flex items-center justify-center shrink-0">
               <Trophy className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
                 {lang === 'id' ? 'Peringkat Dunia' : 'Global Rank'}
               </p>
-              <p className="font-display text-lg font-extrabold text-sky-900">#1 Top KSATRIA</p>
+              <p className="font-display text-lg font-extrabold text-sky-900 dark:text-[#00E5FF]">
+                #1 Top KSATRIA
+              </p>
             </div>
           </div>
         </div>
@@ -362,60 +378,64 @@ export const HomeTab: React.FC = () => {
 
       {/* World Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="holo-card p-5">
+          <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
             {lang === 'id' ? 'Total Manusia Sejahtera Hari Ini' : 'Prosperous Humans Today'}
           </p>
-          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 dark:text-white mt-1.5">
             {prosperousHumans.toLocaleString('id-ID')}
           </p>
-          <p className="text-xs text-sky-700 mt-1">
+          <p className="text-xs text-sky-700 dark:text-[#00E5FF] mt-1">
             {lang === 'id' ? 'Warga KSATRIA terhubung' : 'Connected KSATRIA citizens'}
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="holo-card p-5">
+          <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
             {lang === 'id' ? 'Total Transaksi Hari Ini' : 'Total Transactions Today'}
           </p>
-          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 dark:text-[#FFD700] mt-1.5">
             {dailyTransactionsAbh.toLocaleString('id-ID')} ABH
           </p>
-          <p className="text-xs text-amber-800 mt-1">Fee 0 ABH · 0% Korupsi</p>
+          <p className="text-xs text-amber-800 dark:text-amber-300 mt-1">Fee 0 ABH · 0% Korupsi</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="holo-card-cyan p-5">
+          <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
             {lang === 'id' ? 'Nilai Stabil 1 ABH' : 'Stable 1 ABH Parity'}
           </p>
-          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 mt-1.5">1.00 ABH</p>
-          <p className="text-xs text-slate-700 mt-1">
+          <p className="font-mono-tabular text-2xl font-extrabold text-slate-900 dark:text-[#00E5FF] mt-1.5">
+            1.00 ABH
+          </p>
+          <p className="text-xs text-slate-700 dark:text-slate-300 mt-1">
             = 1 Kg {lang === 'id' ? 'Beras' : 'Rice'} + 1 L {lang === 'id' ? 'Air' : 'Water'} + 1 kWh
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
-          <p className="text-xs font-semibold text-slate-500">
+        <div className="holo-card-cyan p-5">
+          <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
             {lang === 'id' ? 'Status Bumi' : 'Earth Status'}
           </p>
           <div className="flex items-center gap-2 mt-1.5">
-            <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0" />
-            <span className="font-display text-2xl font-extrabold text-emerald-800">
+            <ShieldCheck className="w-6 h-6 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span className="font-display text-2xl font-extrabold text-emerald-800 dark:text-emerald-400">
               {earthStatus === 'healthy' ? 'SEHAT' : 'SIAGA'}
             </span>
           </div>
-          <p className="text-xs text-slate-600 mt-1">1.000.000+ Node Abadi Aktif</p>
+          <p className="text-xs text-slate-600 dark:text-[#94A3B8] mt-1">
+            1.000.000+ Node Abadi Aktif
+          </p>
         </div>
       </div>
 
       {/* Pesan AOI + Gemini Voice Briefing */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="holo-card-cyan p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-sky-800">
+          <div className="flex items-center gap-2 text-xs font-bold text-sky-800 dark:text-[#00E5FF]">
             <Globe2 className="w-4 h-4" />
             <span>{lang === 'id' ? 'Pesan AOI Hari Ini' : 'Daily AOI Message'}</span>
           </div>
-          <p className="text-base sm:text-lg font-bold text-slate-900">
+          <p className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
             “{lang === 'id' ? aoiDailyMessageId : aoiDailyMessageEn}”
           </p>
         </div>
@@ -431,7 +451,7 @@ export const HomeTab: React.FC = () => {
                   : `Peace and prosperity ${citizenName}. ${aoiDailyMessageEn} Your balance is ${balanceAbh} ABH.`
               )
             }
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
+            className="btn-gold-holo inline-flex items-center gap-2 px-4 py-2.5 text-sm rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
           >
             {loadingVoiceKey === 'daily-aoi' ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -454,7 +474,7 @@ export const HomeTab: React.FC = () => {
           <button
             type="button"
             onClick={() => openSuperAppTab('scan')}
-            className="px-4 py-2.5 text-sm font-bold text-sky-900 bg-sky-50 border border-sky-200 hover:bg-sky-100 rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
+            className="btn-cyan-holo px-4 py-2.5 text-sm rounded-xl whitespace-nowrap cursor-pointer min-h-[44px]"
           >
             {lang === 'id' ? 'Buka ABHYUDAYA SCAN' : 'Open ABHYUDAYA SCAN'}
           </button>
@@ -463,17 +483,19 @@ export const HomeTab: React.FC = () => {
 
       {/* Real-Time AI Assistant & 8-Layer Live Engine */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: ABHYUDAYA ASSISTANT (Real Gemini AI + Voice + 7,000 Languages) */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        {/* Left: ABHYUDAYA ASSISTANT */}
+        <section className="lg:col-span-6 holo-card p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-display text-lg font-bold text-slate-900">ABHYUDAYA ASSISTANT</h2>
-                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#FFD700]">
+                  ABHYUDAYA ASSISTANT
+                </h2>
+                <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 dark:bg-emerald-500/15 dark:border-emerald-400/40 dark:text-emerald-300 px-2 py-0.5 rounded-md">
                   Lapis 1 AI · Live
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5">
                 {lang === 'id'
                   ? 'Otak AI nyata sadar saldo & wilayah · 7.000 bahasa · Suara aktif'
                   : 'Context-aware real AI · 7,000 languages · Voice ready'}
@@ -481,12 +503,12 @@ export const HomeTab: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1.5">
-                <Languages className="w-4 h-4 text-sky-700" />
+                <Languages className="w-4 h-4 text-sky-700 dark:text-[#00E5FF]" />
                 <select
                   value={targetTranslateLang}
                   onChange={(e) => setTargetTranslateLang(e.target.value)}
                   aria-label="Target language"
-                  className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5"
+                  className="holo-input text-xs font-semibold rounded-lg px-2.5 py-1.5"
                 >
                   <option value="Bahasa Indonesia">Bahasa Indonesia</option>
                   <option value="English">English</option>
@@ -503,7 +525,7 @@ export const HomeTab: React.FC = () => {
                 value={selectedVoice}
                 onChange={(e) => setSelectedVoice(e.target.value as TtsVoiceName)}
                 aria-label="Gemini Voice"
-                className="text-xs font-semibold text-slate-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5"
+                className="holo-input text-xs font-semibold rounded-lg px-2 py-1.5"
               >
                 <option value="Kore">Suara: Kore</option>
                 <option value="Puck">Suara: Puck</option>
@@ -529,7 +551,7 @@ export const HomeTab: React.FC = () => {
                 type="button"
                 disabled={assistantLoading}
                 onClick={() => sendAssistantPrompt(q, targetTranslateLang)}
-                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 rounded-lg cursor-pointer text-left"
+                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 dark:text-[#7DD3FC] dark:bg-[#00E5FF]/10 dark:border-[#00E5FF]/30 dark:hover:bg-[#00E5FF]/20 rounded-lg cursor-pointer text-left transition-colors"
               >
                 {q}
               </button>
@@ -542,10 +564,10 @@ export const HomeTab: React.FC = () => {
                 key={msg.id}
                 className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-sky-700 text-white ml-8'
+                    ? 'bg-sky-700 text-white dark:bg-[#00E5FF]/20 dark:border dark:border-[#00E5FF]/50 dark:text-white ml-8'
                     : msg.isError
-                    ? 'bg-red-50 border border-red-200 text-red-900 mr-4'
-                    : 'bg-[#FDFCF9] border border-slate-200 text-slate-800 mr-4'
+                    ? 'bg-red-50 border border-red-200 text-red-900 dark:bg-red-950/60 dark:border-red-400/50 dark:text-red-200 mr-4'
+                    : 'bg-[#FDFCF9] border border-slate-200 text-slate-800 dark:bg-[#050A12]/70 dark:border-white/15 dark:text-slate-200 mr-4'
                 }`}
               >
                 <p className="whitespace-pre-line">{msg.text}</p>
@@ -556,7 +578,7 @@ export const HomeTab: React.FC = () => {
                       disabled={loadingVoiceKey !== null && loadingVoiceKey !== msg.id}
                       onClick={() => handleSpeakText(msg.id, msg.text)}
                       title={lang === 'id' ? 'Dengar suara Gemini TTS' : 'Listen via Gemini TTS'}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 hover:bg-sky-100 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-bold text-sky-900 hover:bg-sky-100 dark:bg-[#00E5FF]/15 dark:border-[#00E5FF]/40 dark:text-[#00E5FF] dark:hover:bg-[#00E5FF]/25 cursor-pointer"
                     >
                       {loadingVoiceKey === msg.id ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -584,8 +606,8 @@ export const HomeTab: React.FC = () => {
               </div>
             ))}
             {assistantLoading && (
-              <div className="p-3.5 rounded-xl bg-[#FDFCF9] border border-slate-200 text-slate-600 mr-4 flex items-center gap-2 text-xs sm:text-sm">
-                <Loader2 className="w-4 h-4 animate-spin text-sky-700" />
+              <div className="p-3.5 rounded-xl bg-[#FDFCF9] border border-slate-200 text-slate-600 dark:bg-[#050A12]/70 dark:border-[#00E5FF]/30 dark:text-[#7DD3FC] mr-4 flex items-center gap-2 text-xs sm:text-sm">
+                <Loader2 className="w-4 h-4 animate-spin text-sky-700 dark:text-[#00E5FF]" />
                 <span>
                   {lang === 'id'
                     ? 'ABHYUDAYA ASSISTANT sedang berpikir dengan Lapis 1 AI...'
@@ -596,7 +618,7 @@ export const HomeTab: React.FC = () => {
           </div>
 
           {voiceError && (
-            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-900 dark:bg-red-950/60 dark:border-red-400/50 dark:text-red-200 text-xs font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{voiceError}</span>
             </div>
@@ -608,7 +630,7 @@ export const HomeTab: React.FC = () => {
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
               placeholder={lang === 'id' ? 'Tanya apa saja ke Otak AI...' : 'Ask anything to AI Brain...'}
-              className="flex-1 min-w-0 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input flex-1 min-w-0 px-3.5 py-2.5 text-sm rounded-xl"
             />
             {hasSpeechRec && (
               <button
@@ -617,8 +639,8 @@ export const HomeTab: React.FC = () => {
                 aria-label="Input suara"
                 className={`p-2.5 rounded-xl border cursor-pointer shrink-0 ${
                   isListening
-                    ? 'bg-red-50 border-red-400 text-red-700'
-                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                    ? 'bg-red-50 border-red-400 text-red-700 dark:bg-red-950/60 dark:border-red-400 dark:text-red-300'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 dark:bg-white/5 dark:border-[#00E5FF]/30 dark:text-[#00E5FF]'
                 }`}
               >
                 {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -627,7 +649,7 @@ export const HomeTab: React.FC = () => {
             <button
               type="submit"
               disabled={assistantLoading}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 rounded-xl cursor-pointer shrink-0"
+              className="btn-gold-holo inline-flex items-center gap-1.5 px-4 py-2.5 text-sm rounded-xl cursor-pointer shrink-0 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
               <span>{lang === 'id' ? 'Kirim' : 'Ask'}</span>
@@ -636,19 +658,21 @@ export const HomeTab: React.FC = () => {
         </section>
 
         {/* Right: 8-Layer Live Intelligent Simulation Console */}
-        <section className="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="border-b border-slate-100 pb-4 flex items-start justify-between gap-3">
+        <section className="lg:col-span-6 holo-card-cyan p-5 sm:p-6 space-y-4">
+          <div className="border-b border-slate-100 dark:border-white/10 pb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900">
-                {lang === 'id' ? '8 Lapis Kecerdasan Aktif (AI Engine)' : '8 Intelligence Layers (Live AI)'}
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-[#00E5FF]">
+                {lang === 'id'
+                  ? '8 Lapis Kecerdasan Aktif (AI Engine)'
+                  : '8 Intelligence Layers (Live AI)'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
                 {lang === 'id'
                   ? 'Pilih lapisan L1–L8 lalu jalankan analisis nyata yang tercatat di SCAN'
                   : 'Select L1–L8 and run live AI reasoning recorded on SCAN'}
               </p>
             </div>
-            <BrainCircuit className="w-6 h-6 text-amber-700 shrink-0" />
+            <BrainCircuit className="w-6 h-6 text-amber-700 dark:text-[#FFD700] shrink-0" />
           </div>
 
           <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
@@ -665,8 +689,8 @@ export const HomeTab: React.FC = () => {
                   }}
                   className={`py-2 px-1 rounded-lg border text-center transition-colors cursor-pointer ${
                     active
-                      ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-sky-400'
+                      ? 'bg-amber-50 border-amber-500 text-amber-950 font-bold dark:bg-[#FFD700]/20 dark:border-[#FFD700] dark:text-[#FFD700]'
+                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-sky-400 dark:bg-white/5 dark:border-white/15 dark:text-slate-300 dark:hover:border-[#00E5FF]/60'
                   }`}
                 >
                   <div className="font-mono-tabular text-[11px]">L{layer.level}</div>
@@ -678,14 +702,14 @@ export const HomeTab: React.FC = () => {
             })}
           </div>
 
-          <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-1.5">
-            <p className="font-mono-tabular text-xs font-bold text-amber-800">
+          <div className="bg-[#FDFCF9] dark:bg-[#050A12]/70 border border-slate-200 dark:border-white/15 rounded-xl p-4 space-y-1.5">
+            <p className="font-mono-tabular text-xs font-bold text-amber-800 dark:text-[#FFD700]">
               Lapis {selectedLayer.level} · {selectedLayer.code}
             </p>
-            <h3 className="font-display text-base font-bold text-slate-900">
+            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
               {lang === 'id' ? selectedLayer.nameId : selectedLayer.nameEn}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-[#94A3B8] leading-relaxed">
               {lang === 'id' ? selectedLayer.smpLineId : selectedLayer.smpLineEn}
             </p>
           </div>
@@ -700,7 +724,7 @@ export const HomeTab: React.FC = () => {
                   ? 'Skenario khusus (opsional), misal: Antisipasi kemarau 3 bulan di Jawa Barat...'
                   : 'Custom scenario (optional), e.g., 3-month drought rice reserve routing...'
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
+              className="holo-input w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl"
             />
             <div className="flex flex-wrap gap-1.5">
               {[
@@ -711,7 +735,7 @@ export const HomeTab: React.FC = () => {
                   key={preset}
                   type="button"
                   onClick={() => setScenarioInput(preset)}
-                  className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 rounded-lg cursor-pointer"
+                  className="px-2.5 py-1 text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 dark:bg-[#FFD700]/10 dark:border-[#FFD700]/30 dark:text-[#FFF3B0] dark:hover:bg-[#FFD700]/20 rounded-lg cursor-pointer"
                 >
                   {preset}
                 </button>
@@ -723,7 +747,7 @@ export const HomeTab: React.FC = () => {
             type="button"
             disabled={simLoading}
             onClick={handleRunLayerSimulation}
-            className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-bold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+            className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm rounded-xl cursor-pointer min-h-[48px] disabled:opacity-50"
           >
             {simLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -742,27 +766,31 @@ export const HomeTab: React.FC = () => {
           </button>
 
           {simError && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 dark:bg-red-950/60 dark:border-red-400/50 dark:text-red-200 text-xs font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{simError}</span>
             </div>
           )}
 
           {simResult && (
-            <div className="bg-emerald-50/70 border border-emerald-300 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
-              <div className="flex items-center justify-between font-bold text-emerald-900">
+            <div className="bg-emerald-50/70 border border-emerald-300 dark:bg-emerald-950/50 dark:border-emerald-400/45 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+              <div className="flex items-center justify-between font-bold text-emerald-900 dark:text-emerald-300">
                 <span>
-                  {lang === 'id' ? `Hasil Lapis ${selectedLayer.level} (${selectedLayer.code})` : `Layer ${selectedLayer.level} Output`}
+                  {lang === 'id'
+                    ? `Hasil Lapis ${selectedLayer.level} (${selectedLayer.code})`
+                    : `Layer ${selectedLayer.level} Output`}
                 </span>
                 <span className="font-mono-tabular">{simResult.confidencePct}</span>
               </div>
-              <p className="text-slate-800 leading-relaxed">
-                <strong>{lang === 'id' ? 'Analisis:' : 'Analysis:'}</strong> {simResult.situationAnalysis}
+              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                <strong>{lang === 'id' ? 'Analisis:' : 'Analysis:'}</strong>{' '}
+                {simResult.situationAnalysis}
               </p>
-              <p className="text-slate-800 leading-relaxed">
-                <strong>{lang === 'id' ? 'Aksi Otonom:' : 'Autonomous Action:'}</strong> {simResult.concreteAction}
+              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+                <strong>{lang === 'id' ? 'Aksi Otonom:' : 'Autonomous Action:'}</strong>{' '}
+                {simResult.concreteAction}
               </p>
-              <p className="font-mono-tabular font-bold text-emerald-900">
+              <p className="font-mono-tabular font-bold text-emerald-900 dark:text-[#FFD700]">
                 {lang === 'id' ? 'Dampak:' : 'Impact:'} {simResult.impactMetric}
               </p>
             </div>
@@ -770,26 +798,25 @@ export const HomeTab: React.FC = () => {
         </section>
       </div>
 
-      {/* Lapis 4 OI — Radar Penyeimbang Surplus ke Wilayah Kekurangan (< 1 Jam) */}
-      <section className="bg-white border border-sky-300/90 rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      {/* Lapis 4 OI — Radar Penyeimbang Surplus ke Wilayah Kekurangan */}
+      <section className="holo-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-white/10 pb-4">
           <div>
-            <p className="text-xs font-bold text-sky-800">
+            <p className="text-xs font-bold text-sky-800 dark:text-[#00E5FF]">
               LAPIS 4 OI · RADAR PENYEIMBANG KELIMPAHAN BUMI
             </p>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
               {lang === 'id'
                 ? 'Distribusi Surplus Pangan, Air & Energi Nusantara (< 1 Jam)'
                 : 'Nusantara Surplus Food, Water & Energy Dispatch (< 1 Hr)'}
             </h2>
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 self-start">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 dark:bg-emerald-500/15 dark:border-emerald-400/45 dark:text-emerald-300 self-start">
             <Truck className="w-4 h-4" />
             <span>Fee 0 ABH · Tanpa Tengkulak</span>
           </div>
         </div>
 
-        {/* Preset Surplus -> Deficit Corridors */}
         <div className="flex flex-wrap gap-2">
           {[
             {
@@ -825,7 +852,7 @@ export const HomeTab: React.FC = () => {
                 setOiResult(null);
                 setOiError(null);
               }}
-              className="px-3 py-2 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 rounded-xl cursor-pointer text-left"
+              className="px-3 py-2 text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200 dark:bg-[#00E5FF]/10 dark:border-[#00E5FF]/35 dark:text-[#7DD3FC] dark:hover:bg-[#00E5FF]/20 rounded-xl cursor-pointer text-left"
             >
               {preset.label}
             </button>
@@ -834,37 +861,37 @@ export const HomeTab: React.FC = () => {
 
         <form onSubmit={handleDispatchOi} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-3 space-y-1">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
               {lang === 'id' ? 'Wilayah Surplus (Pengirim)' : 'Surplus Origin'}
             </label>
             <input
               type="text"
               value={surplusRegion}
               onChange={(e) => setSurplusRegion(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
             />
           </div>
 
           <div className="md:col-span-3 space-y-1">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
               {lang === 'id' ? 'Wilayah Kebutuhan (Tujuan)' : 'Deficit Destination'}
             </label>
             <input
               type="text"
               value={deficitRegion}
               onChange={(e) => setDeficitRegion(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input w-full px-3.5 py-2.5 text-sm rounded-xl"
             />
           </div>
 
           <div className="md:col-span-2 space-y-1">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
               {lang === 'id' ? 'Komoditas' : 'Resource'}
             </label>
             <select
               value={resourceType}
               onChange={(e) => setResourceType(e.target.value as 'Beras' | 'Air' | 'Listrik')}
-              className="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input w-full px-3 py-2.5 text-sm rounded-xl"
             >
               <option value="Beras">Beras (Kg)</option>
               <option value="Air">Air Bersih (L)</option>
@@ -873,7 +900,7 @@ export const HomeTab: React.FC = () => {
           </div>
 
           <div className="md:col-span-2 space-y-1">
-            <label className="text-xs font-bold text-slate-700">
+            <label className="text-xs font-bold text-slate-700 dark:text-[#FFF3B0]">
               {lang === 'id' ? 'Jumlah' : 'Amount'}
             </label>
             <input
@@ -882,7 +909,7 @@ export const HomeTab: React.FC = () => {
               max="1000000"
               value={dispatchAmount}
               onChange={(e) => setDispatchAmount(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm font-mono-tabular bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input w-full px-3.5 py-2.5 text-sm font-mono-tabular rounded-xl"
             />
           </div>
 
@@ -890,7 +917,7 @@ export const HomeTab: React.FC = () => {
             <button
               type="submit"
               disabled={oiLoading}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm font-extrabold text-slate-950 bg-[#FFD700] hover:bg-amber-300 disabled:bg-slate-200 rounded-xl cursor-pointer min-h-[46px]"
+              className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 text-sm rounded-xl cursor-pointer min-h-[46px] disabled:opacity-50"
             >
               {oiLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -903,35 +930,36 @@ export const HomeTab: React.FC = () => {
         </form>
 
         {oiError && (
-          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 dark:bg-red-950/60 dark:border-red-400/50 dark:text-red-200 text-xs font-semibold">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{oiError}</span>
           </div>
         )}
 
         {oiResult && (
-          <div className="bg-emerald-50/75 border border-emerald-300 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+          <div className="bg-emerald-50/75 border border-emerald-300 dark:bg-emerald-950/50 dark:border-emerald-400/45 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-2 font-extrabold text-emerald-950">
-                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+              <div className="inline-flex items-center gap-2 font-extrabold text-emerald-950 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 <span>
                   {lang === 'id'
                     ? 'Rute Otonom Lapis 4 OI Aktif & Tercatat di SCAN'
                     : 'Layer 4 OI Autonomous Corridor Active & Logged'}
                 </span>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono-tabular text-xs font-bold text-emerald-900">
+              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#050A12] border border-emerald-300 dark:border-[#00E5FF]/50 font-mono-tabular text-xs font-bold text-emerald-900 dark:text-[#00E5FF]">
                 ETA: {oiResult.etaLabel}
               </span>
             </div>
-            <p className="text-slate-800 leading-relaxed">
-              <strong>{lang === 'id' ? 'Jalur Logistik:' : 'Route Plan:'}</strong> {oiResult.routePlan}
+            <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
+              <strong>{lang === 'id' ? 'Jalur Logistik:' : 'Route Plan:'}</strong>{' '}
+              {oiResult.routePlan}
             </p>
-            <p className="text-emerald-950 font-semibold leading-relaxed">
+            <p className="text-emerald-950 dark:text-emerald-300 font-semibold leading-relaxed">
               <strong>{lang === 'id' ? 'Dampak Warga:' : 'Citizen Impact:'}</strong>{' '}
               {oiResult.caloriesOrUnitsDelivered}
             </p>
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-slate-700 dark:text-[#94A3B8]">
               <strong>{lang === 'id' ? 'Jaminan Cadangan:' : 'Reserve Stability:'}</strong>{' '}
               {oiResult.stabilityNote}
             </p>

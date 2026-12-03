@@ -73,21 +73,21 @@ export const EduTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="holo-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-bold text-slate-900">
+          <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
             {lang === 'id'
               ? 'ABHYUDAYA EDU — Sekolah Dunia Gratis'
               : 'ABHYUDAYA EDU — Free Global School'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#94A3B8] mt-1">
             {lang === 'id'
               ? 'Baca materi gratis, tanya Tutor AI kapan saja, selesaikan kuis 3 soal, lalu raih +2 ABH dan Sertifikat KSATRIA.'
               : 'Read free lessons, ask the AI Tutor anytime, pass the 3-question quiz, and earn +2 ABH plus a KSATRIA Certificate.'}
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-300 text-xs font-bold text-amber-950 shrink-0">
-          <Coins className="w-4 h-4 text-amber-700" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-[#FFD700]/15 border border-amber-300 dark:border-[#FFD700]/45 text-xs font-bold text-amber-950 dark:text-[#FFD700] shrink-0">
+          <Coins className="w-4 h-4 text-amber-700 dark:text-[#FFD700]" />
           <span>{lang === 'id' ? 'Hadiah Lulus: +2 ABH / Kelas' : 'Pass Reward: +2 ABH / Class'}</span>
         </div>
       </div>
@@ -100,27 +100,29 @@ export const EduTab: React.FC = () => {
           return (
             <article
               key={course.id}
-              className={`bg-white rounded-2xl border p-5 flex flex-col justify-between space-y-4 ${
-                active ? 'border-sky-600 bg-sky-50/30' : 'border-slate-200'
+              className={`holo-card p-5 flex flex-col justify-between space-y-4 ${
+                active
+                  ? 'border-sky-600 dark:border-[#00E5FF] bg-sky-50/30 dark:bg-[#00E5FF]/[0.07]'
+                  : ''
               }`}
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span className="font-semibold text-amber-800">{course.level}</span>
-                  <span className={certified ? 'font-bold text-emerald-700' : ''}>
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-[#94A3B8]">
+                  <span className="font-semibold text-amber-800 dark:text-[#FFD700]">{course.level}</span>
+                  <span className={certified ? 'font-bold text-emerald-700 dark:text-emerald-400' : ''}>
                     {certified
                       ? lang === 'id'
-                        ? 'Sertifikat Terbit'
-                        : 'Certified'
+                        ? 'Sertifikat Terbit ✅'
+                        : 'Certified ✅'
                       : lang === 'id'
                       ? course.durationId
                       : course.durationEn}
                   </span>
                 </div>
-                <h3 className="font-display text-lg font-bold text-slate-900">
+                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                   {lang === 'id' ? course.titleId : course.titleEn}
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                <p className="text-xs text-slate-600 dark:text-[#94A3B8] leading-relaxed line-clamp-3">
                   {lang === 'id' ? course.summaryId : course.summaryEn}
                 </p>
               </div>
@@ -132,10 +134,8 @@ export const EduTab: React.FC = () => {
                   setTutorAnswer(null);
                   setTutorError(null);
                 }}
-                className={`w-full py-3 px-4 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer min-h-[44px] ${
-                  active
-                    ? 'bg-sky-700 text-white'
-                    : 'bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300'
+                className={`w-full py-3 px-4 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer min-h-[44px] ${
+                  active ? 'btn-gold-holo' : 'btn-cyan-holo'
                 }`}
               >
                 {active
@@ -152,33 +152,33 @@ export const EduTab: React.FC = () => {
       </div>
 
       {/* Active Class Workspace + AI Tutor + 3-Question Quiz */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-6">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="holo-card p-5 sm:p-6 space-y-6">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-white/10 pb-4">
           <div>
-            <p className="text-xs font-semibold text-sky-800">
+            <p className="text-xs font-semibold text-sky-800 dark:text-[#00E5FF]">
               {activeCourse.instructorLayer} · {activeCourse.languageLabel}
             </p>
-            <h3 className="font-display text-xl font-bold text-slate-900 mt-1">
+            <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white mt-1">
               {lang === 'id' ? activeCourse.titleId : activeCourse.titleEn}
             </h3>
           </div>
-          <BookOpen className="w-6 h-6 text-amber-700 shrink-0" />
+          <BookOpen className="w-6 h-6 text-amber-700 dark:text-[#FFD700] shrink-0" />
         </div>
 
-        <div className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2">
-          <p className="text-xs font-bold text-slate-500">
+        <div className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-white/15 rounded-xl p-4 sm:p-5 space-y-2">
+          <p className="text-xs font-bold text-slate-500 dark:text-[#FFF3B0]">
             {lang === 'id' ? 'Ringkasan Materi Inti' : 'Core Lesson Material'}
           </p>
-          <p className="text-sm text-slate-800 leading-relaxed">
+          <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
             {lang === 'id' ? activeCourse.summaryId : activeCourse.summaryEn}
           </p>
         </div>
 
         {/* Interactive AI Tutor */}
-        <div className="bg-sky-50/60 border border-sky-200 rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="bg-sky-50/60 dark:bg-[#00E5FF]/[0.06] border border-sky-200 dark:border-[#00E5FF]/35 rounded-xl p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900">
-              <GraduationCap className="w-4 h-4 text-sky-700" />
+            <div className="flex items-center gap-2 text-xs font-extrabold text-sky-900 dark:text-[#00E5FF]">
+              <GraduationCap className="w-4 h-4 text-sky-700 dark:text-[#00E5FF]" />
               <span>{lang === 'id' ? 'Tutor AI Sekolah Dunia (Gratis 24 Jam)' : 'AI Personal Tutor (24/7 Free)'}</span>
             </div>
           </div>
@@ -192,7 +192,7 @@ export const EduTab: React.FC = () => {
                 key={q}
                 type="button"
                 onClick={() => handleAskTutor(q)}
-                className="px-3 py-1.5 text-xs font-semibold text-sky-900 bg-white hover:bg-sky-100 border border-sky-200 rounded-lg cursor-pointer text-left"
+                className="px-3 py-1.5 text-xs font-semibold text-sky-900 dark:text-[#00E5FF] bg-white dark:bg-[#050A12]/80 hover:bg-sky-100 dark:hover:bg-[#00E5FF]/15 border border-sky-200 dark:border-[#00E5FF]/35 rounded-lg cursor-pointer text-left"
               >
                 {q}
               </button>
@@ -215,12 +215,12 @@ export const EduTab: React.FC = () => {
                   ? 'Tanya bagian materi yang ingin dijelaskan lebih detail...'
                   : 'Ask anything about this lesson...'
               }
-              className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-sky-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-600"
+              className="holo-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm rounded-xl"
             />
             <button
               type="submit"
               disabled={tutorLoading}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-bold text-white bg-sky-700 hover:bg-sky-800 disabled:bg-slate-400 rounded-xl cursor-pointer shrink-0"
+              className="btn-gold-holo inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm rounded-xl cursor-pointer shrink-0 disabled:opacity-45"
             >
               {tutorLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>{lang === 'id' ? 'Tanya Tutor AI' : 'Ask Tutor AI'}</span>
@@ -228,14 +228,14 @@ export const EduTab: React.FC = () => {
           </form>
 
           {tutorError && (
-            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs font-semibold">
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-red-50 dark:bg-rose-500/15 border border-red-200 dark:border-rose-400/40 text-red-900 dark:text-rose-200 text-xs font-semibold">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{tutorError}</span>
             </div>
           )}
 
           {tutorAnswer && (
-            <div className="bg-white border border-sky-200 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+            <div className="bg-white dark:bg-[#050A12]/80 border border-sky-200 dark:border-[#00E5FF]/30 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
               {tutorAnswer}
             </div>
           )}
@@ -244,13 +244,13 @@ export const EduTab: React.FC = () => {
         {/* 3-Question Quiz */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-display text-base font-bold text-slate-900">
+            <h4 className="font-display text-base font-bold text-slate-900 dark:text-white">
               {lang === 'id'
                 ? 'Kuis 3 Soal — Raih +2 ABH & Sertifikat KSATRIA'
                 : '3-Question Quiz — Earn +2 ABH & KSATRIA Certificate'}
             </h4>
             {typeof lastScore === 'number' && (
-              <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">
+              <span className="font-mono-tabular text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-[#FFD700]">
                 {lang === 'id' ? `Skor Terakhir: ${lastScore}/3` : `Last Score: ${lastScore}/3`}
               </span>
             )}
@@ -263,9 +263,9 @@ export const EduTab: React.FC = () => {
               return (
                 <div
                   key={q.questionId}
-                  className="bg-[#FDFCF9] border border-slate-200 rounded-xl p-4 space-y-2.5"
+                  className="bg-[#FDFCF9] dark:bg-white/[0.04] border border-slate-200 dark:border-white/15 rounded-xl p-4 space-y-2.5"
                 >
-                  <p className="text-sm font-bold text-slate-900">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
                     {qIdx + 1}. {lang === 'id' ? q.questionId : q.questionEn}
                   </p>
                   <div className="space-y-2">
@@ -278,8 +278,8 @@ export const EduTab: React.FC = () => {
                           onClick={() => handleSelectOption(qIdx, optIdx)}
                           className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-colors cursor-pointer min-h-[44px] ${
                             isSelected
-                              ? 'bg-sky-50 border-sky-600 text-sky-950 font-semibold'
-                              : 'bg-white border-slate-200 text-slate-700 hover:border-amber-400'
+                              ? 'bg-sky-50 dark:bg-[#00E5FF]/15 border-sky-600 dark:border-[#00E5FF] text-sky-950 dark:text-[#00E5FF] font-semibold'
+                              : 'bg-white dark:bg-[#050A12]/65 border-slate-200 dark:border-white/15 text-slate-700 dark:text-slate-300 hover:border-amber-400 dark:hover:border-[#FFD700]/60'
                           }`}
                         >
                           {opt}
@@ -294,20 +294,20 @@ export const EduTab: React.FC = () => {
         </div>
 
         {isEarned ? (
-          <div className="bg-gradient-to-br from-amber-50 via-white to-emerald-50 border-2 border-amber-300 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-gradient-to-br from-amber-50 via-white to-emerald-50 dark:from-[#1A1305] dark:via-[#0A1428] dark:to-[#050A12] border-2 border-amber-300 dark:border-[#FFD700]/75 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-[#FFD700] text-amber-950 flex items-center justify-center shrink-0">
                 <Award className="w-7 h-7" />
               </div>
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-[#FFD700]">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{lang === 'id' ? 'Sertifikat KSATRIA Resmi' : 'Official KSATRIA Certificate'}</span>
                 </div>
-                <p className="font-display text-lg font-bold text-slate-900">
+                <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
                   {citizenName} — {lang === 'id' ? activeCourse.titleId : activeCourse.titleEn}
                 </p>
-                <p className="text-xs text-emerald-800 font-semibold">
+                <p className="text-xs text-emerald-800 dark:text-emerald-400 font-semibold">
                   {lang === 'id'
                     ? 'Lulus Kuis · Hadiah +2 ABH telah dikirim & tercatat permanen di ABHYUDAYA SCAN.'
                     : 'Quiz Passed · +2 ABH reward credited & permanently recorded on ABHYUDAYA SCAN.'}
@@ -320,7 +320,7 @@ export const EduTab: React.FC = () => {
             type="button"
             disabled={!allAnswered}
             onClick={handleSubmitQuiz}
-            className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-sm font-bold text-amber-950 bg-[#FFD700] hover:bg-amber-400 disabled:bg-slate-200 disabled:text-slate-500 rounded-xl transition-colors cursor-pointer min-h-[48px]"
+            className="btn-gold-holo w-full inline-flex items-center justify-center gap-2 py-3.5 px-4 text-sm rounded-xl cursor-pointer min-h-[48px] disabled:opacity-45"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>
